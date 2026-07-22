@@ -1,0 +1,2908 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema Notarial en Gestión de Certificados y Recibos</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- Font Awesome icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-brand">
+    <div class="header-logo">N</div>
+    <div>
+      <div class="header-title">Gestión de Registro</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-ghost hamburger" id="btn-hamburger" onclick="toggleSidebar()"><i class="fa fa-bars"></i></button> 
+    <div id="user-id" style="margin-right:8px;color:#f0efec;font-size:12px">Er3k1M1c48</div>
+    <button class="btn btn-primary btn-sm" onclick="openAddModal()">Nuevo Registro <i class="fa fa-plus"></i></button>
+    <button class="btn btn-secondary btn-sm" onclick="descargarCertificados()">Descargar Certificados <i class="fa fa-download"></i></button>
+    <button class="btn btn-secondary btn-sm" onclick="enviarCertificados()">Envío Certificados <i class="fa fa-paper-plane"></i></button>
+    <button class="btn btn-secondary btn-sm" onclick="enviarRecibos()">Envío Recibos <i class="fa fa-paper-plane"></i> </button>
+  </div>
+</header>
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar-nav">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Menú</div>      
+      <div class="sidebar-item active" onclick="setView('dashboard', this); closeSidebarOnMobile()">
+        <span class="icon"><i class="fa fa-tachometer-alt"></i></span><span class="label">Dashboard</span>
+      </div>
+      <div class="sidebar-item" onclick="setView('registros', this); closeSidebarOnMobile()">
+        <span class="icon"><i class="fa fa-list"></i></span><span class="label">Registros</span>
+        <span class="sidebar-count" id="sb-total">0</span>
+      </div>       
+      <div class="sidebar-item" onclick="setView('pendientes', this); closeSidebarOnMobile()">
+        <span class="icon"><i class="fa fa-hourglass-half"></i></span><span class="label">Pendientes</span>
+        <span class="sidebar-count" id="sb-pend">0</span>
+      </div>
+      <div class="sidebar-item" onclick="setView('procesados', this); closeSidebarOnMobile()">
+        <span class="icon"><i class="fa fa-check"></i></span><span class="label">Procesar</span>
+        <span class="sidebar-count" id="sb-proc">0</span>
+      </div>
+      <div class="sidebar-item" onclick="setView('liq2025', this); closeSidebarOnMobile()">
+        <span class="icon"><i class="fa fa-table"></i></span><span class="label">liq_2025</span>
+        <span class="sidebar-count" id="sb-liq2025">0</span>
+      </div>
+      <div class="sidebar-item" onclick="setView('liq2026', this); closeSidebarOnMobile()">
+        <span class="icon"><i class="fa fa-table"></i></span><span class="label">liq_2026</span>
+        <span class="sidebar-count" id="sb-liq2026">0</span>
+      </div>
+      <div class="sidebar-item" onclick="setView('consolidado', this); closeSidebarOnMobile()">
+        <span class="icon"><i class="fa fa-layer-group"></i></span><span class="label">Consolidado</span>
+        <span class="sidebar-count" id="sb-consolidado">0</span>
+      </div>
+      <div class="sidebar-item" onclick="setView('backup', this); closeSidebarOnMobile()">
+        <span class="icon"><i class="fa fa-download"></i></span><span class="label">Backup Excel</span>
+        <span class="sidebar-count" id="sb-backup">-</span>
+      </div>      
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Documentos</div>
+        <div class="sidebar-item" onclick="setView('documentos', this); closeSidebarOnMobile()">
+        <span class="icon"><i class="fa fa-file"></i></span><span class="label">Archivos</span>
+        <span class="sidebar-count" id="sb-docs">0</span>
+      </div>
+      <div class="sidebar-item" onclick="setView('correos', this); closeSidebarOnMobile()">
+        <span class="icon"><i class="fa fa-envelope"></i></span><span class="label">Borradores</span>
+        <span class="sidebar-count" id="sb-mails">0</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Importar</div>
+      <div class="sidebar-item" onclick="setView('importar', this); closeSidebarOnMobile()">
+        <span class="icon"><i class="fa fa-upload"></i></span><span class="label">Cargar Excel</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Gobernaciones</div>
+      <div id="gob-sidebar"></div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <!-- DASHBOARD -->
+    <div id="view-dashboard" class="view active fade-in">
+      <div class="section-title">Panel de Control</div> 
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Total Registros </div>
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-delta">REGISTROS_NOTARIA <i class="fa-solid fa-check-double"></i></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Pendientes</div>
+          <div class="stat-value" id="stat-pend">0</div>
+          <div class="stat-delta pending">por procesar <i class="fa-solid fa-clock"></i></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Procesar</div>
+          <div class="stat-value" id="stat-proc">0</div>
+          <div class="stat-delta up">enviados <i class="fa-solid fa-paper-plane"></i></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Documentos</div>
+          <div class="stat-value" id="stat-docs">0</div>
+          <div class="stat-delta">archivos asociados <i class="fa-solid fa-folder"></i></div>
+        </div>
+      </div>
+
+      <div class="stats-row" style="grid-template-columns: 1fr 1fr;">
+        <div class="stat-card">
+          <div class="stat-label">Progreso General</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;">
+            <div class="stat-value" id="stat-pct" style="font-size:20px;">0%</div>
+            <div style="font-size:11px;color:var(--muted)" id="stat-ratio">0 / 0</div>
+          </div>
+          <div class="progress-bar mt-8">
+            <div class="progress-fill green" id="progress-bar" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Borradores Generados</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;">
+            <div class="stat-value" id="stat-drafts" style="font-size:20px;">0</div>
+            <span class="badge badge-pendiente badge-dot">Sin enviar</span>
+          </div>
+          <div class="mt-8 text-muted text-sm">Los correos requieren revisión manual antes de enviarse.</div>
+        </div>
+      </div>
+
+      <!-- Tabla rÃ¡pida pendientes -->
+      <div class="mt-16">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div>
+            <div style="font-family:'DM Serif Display',serif;font-size:16px;">Proximos a Procesar</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="procesarTodos()"><i class="fas fa-cogs"></i> Procesar Todos</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Escritura</th>
+                <th>NIR</th>
+                <th>Correo</th>
+                <th>Tipo</th>
+                <th>Gobernación</th>
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="dash-table-body">
+              <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--muted)">Cargue registros para comenzar</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- REGISTROS -->
+    <div id="view-registros" class="view fade-in">
+      <div class="section-title">Registros</div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="text" placeholder="Buscar..." id="search-input" oninput="renderTable()">
+        </div>
+        <select class="select-filter" id="filter-estado" onchange="renderTable()">
+          <option value="">Estado</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="enviado">Enviado</option>
+          <option value="procesando">Procesando</option>
+        </select>
+        <select class="select-filter" id="filter-pago" onchange="renderTable()">
+          <option value="">Pagos</option>
+          <option value="ingresado">Ingresado</option>
+          <option value="pendiente">Pendiente</option>
+        </select>
+        <select class="select-filter" id="filter-notificacion" onchange="renderTable()">
+          <option value="">Notificaciones</option>
+          <option value="enviado">Enviado</option>
+          <option value="pendiente">Pendiente</option>
+        </select>
+        <select class="select-filter" id="filter-gob" onchange="renderTable()">
+          <option value="">Gobernaciones</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="limpiarFiltros()">Limpiar <i class="fa-solid fa-feather"></i></button>
+        <button class="btn btn-primary btn-sm" onclick="exportarCSV()">Exportar <i class="fa-solid fa-upload"></i> </button>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header-bar">
+          <div class="table-title-sm" id="table-count-label">0 registros</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-ghost btn-sm" onclick="seleccionarTodos()"><i class="fas fa-check-square"></i> Seleccionar todos</button>
+            <button class="btn btn-warning btn-sm" onclick="procesarSeleccionados()"><i class="fas fa-cogs"></i> Procesar seleccionados</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px"><input type="checkbox" id="chk-all" onchange="toggleAll(this)"></th>
+              <th onclick="sortBy('escritura')">Escritura</th>
+              <th onclick="sortBy('nir')">NIR</th>
+              <th>Correo</th>
+              <th onclick="sortBy('pago')">Pago</th>
+              <th onclick="sortBy('estado_ctl')">Estado CTL</th>
+              <th>Notificación</th>
+              <th onclick="sortBy('gobernacion')">Gobernación</th>
+              <th>Documentos</th>
+              <th>Fecha Proceso</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="main-table-body"></tbody>
+        </table>
+      </div>
+      <div class="pagination-bar" id="pagination-registros"></div>
+    </div>
+
+    <!-- PENDIENTES -->
+    <div id="view-pendientes" class="view fade-in">
+      <div class="section-title">Pendientes <i class="fa-solid fa-file"></i></div>
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="text" placeholder="Filtro:" id="search-pendientes" oninput="renderPendientes()">
+        </div>
+        <select class="select-filter" id="filter-pend-gob" onchange="renderPendientes()">
+          <option value="">Gobernaciones</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="limpiarFiltrosPendientes()">Limpiar <i class="fa-solid fa-feather"></i></button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Escritura</th><th>NIR</th><th>Correo</th><th>Tipo</th><th>Gobernación</th><th>Notificación</th><th>Docs</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="pend-table-body"></tbody>
+        </table>
+      </div>
+      <div class="pagination-bar" id="pagination-pendientes"></div>
+    </div>
+
+    <!-- PROCESAR -->
+    <div id="view-procesados" class="view fade-in">
+      <div class="section-title">Procesar <i class="fa-solid fa-file"></i>  </div>
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="text" placeholder="Filtro:" id="search-procesados" oninput="renderProcesados()">
+        </div>
+        <select class="select-filter" id="filter-proc-gob" onchange="renderProcesados()">
+          <option value="">Gobernaciones</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="limpiarFiltrosProcesados()">Limpiar <i class="fa-solid fa-feather"></i></button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Escritura</th><th>NIR</th><th>Correo</th><th>Gobernación</th><th>Fecha Proceso</th><th>Borrador</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="proc-table-body"></tbody>
+        </table>
+      </div>
+      <div class="pagination-bar" id="pagination-procesados"></div>
+    </div>
+
+    <!-- LIQ_2025 -->
+    <div id="view-liq2025" class="view fade-in">
+      <div class="section-title">liq_2025 <i class="fa-solid fa-table"></i></div>
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="text" placeholder="Buscar..." id="search-liq2025" oninput="renderLiqTable('liq_2025')">
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="limpiarFiltrosLiq('liq2025')">Limpiar <i class="fa-solid fa-feather"></i></button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Escritura</th><th>NIR</th><th>Correo</th><th>Pago</th><th>Estado CTL</th><th>Notificación</th><th>Gobernación</th><th>Fecha Proceso</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="liq2025-table-body"></tbody>
+        </table>
+      </div>
+      <div class="pagination-bar" id="pagination-liq2025"></div>
+    </div>
+
+    <!-- LIQ_2026 -->
+    <div id="view-liq2026" class="view fade-in">
+      <div class="section-title">liq_2026 <i class="fa-solid fa-table"></i></div>
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="text" placeholder="Buscar..." id="search-liq2026" oninput="renderLiqTable('liq_2026')">
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="limpiarFiltrosLiq('liq2026')">Limpiar <i class="fa-solid fa-feather"></i></button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Escritura</th><th>NIR</th><th>Correo</th><th>Pago</th><th>Estado CTL</th><th>Notificación</th><th>Gobernación</th><th>Fecha Proceso</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="liq2026-table-body"></tbody>
+        </table>
+      </div>
+      <div class="pagination-bar" id="pagination-liq2026"></div>
+    </div>
+
+    <!-- CONSOLIDADO -->
+    <div id="view-consolidado" class="view fade-in">
+      <div class="section-title">Consolidado por Tablas <i class="fa-solid fa-layer-group"></i></div>
+      <div class="stats-row" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+        <div class="stat-card">
+          <div class="stat-label">Total liq</div>
+          <div class="stat-value" id="stat-table-liq">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total liq_2025</div>
+          <div class="stat-value" id="stat-table-liq2025">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total liq_2026</div>
+          <div class="stat-value" id="stat-table-liq2026">0</div>
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-top:16px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Tabla</th><th>Registros</th><th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="consolidado-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BACKUP -->
+    <div id="view-backup" class="view fade-in">
+      <div class="section-title">Backup Excel <i class="fa-solid fa-download"></i></div>
+      <div class="toolbar">
+        <button class="btn btn-primary btn-sm" onclick="descargarBackupExcel()">Descargar backup `liq`</button>
+      </div>
+      <div class="table-wrap" id="backup-status" style="padding:24px;font-size:14px;color:var(--muted);">
+        <div>Presione el botón para generar y descargar un backup Excel directamente desde Supabase.</div>
+      </div>
+    </div>
+
+    <!-- PENDIENTES RECIBO -->
+     <div id="view-pendientes-recibo" class="view fade-in">
+      <div class="section-title">Pen. Recibo</div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="text" placeholder="Filtro: " id="search-input" oninput="renderTable()">
+        </div>
+        <select class="select-filter" id="filter-estado" onchange="renderTable()">
+          <option value="">Todos los estados</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="enviado">Enviado</option>
+          <option value="procesando">Procesando</option>
+        </select>
+        <select class="select-filter" id="filter-pago" onchange="renderTable()">
+          <option value="">Todos los pagos</option>
+          <option value="ingresado">Ingresado</option>
+          <option value="pendiente">Pendiente</option>
+        </select>
+        <select class="select-filter" id="filter-notificacion" onchange="renderTable()">
+          <option value="">Todas las notificaciones</option>
+          <option value="enviado">Enviado</option>
+          <option value="pendiente">Pendiente</option>
+        </select>
+        <select class="select-filter" id="filter-gob" onchange="renderTable()">
+          <option value="">Todas las gobernaciones</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="limpiarFiltros()"><i class="fa-solid fa-feather"></i> Limpiar</button>
+        <button class="btn btn-primary btn-sm" onclick="exportarCSV()"><i class="fa-solid fa-upload"></i> Exportar</button>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header-bar">
+          <div class="table-title-sm" id="table-count-label">0 registros</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-ghost btn-sm" onclick="seleccionarTodos()"><i class="fas fa-check-square"></i> Seleccionar todos</button>
+            <button class="btn btn-warning btn-sm" onclick="procesarSeleccionados()"><i class="fas fa-cogs"></i> Procesar seleccionados</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px"><input type="checkbox" id="chk-all" onchange="toggleAll(this)"></th>
+              <th onclick="sortBy('escritura')">Escritura</th>
+              <th onclick="sortBy('nir')">NIR</th>
+              <th>Correo</th>
+              <th onclick="sortBy('pago')">Pago</th>
+              <th onclick="sortBy('estado_ctl')">Estado CTL</th>
+              <th>Notificación</th>
+              <th onclick="sortBy('gobernacion')">Gobernación</th>
+              <th>Documentos</th>
+              <th>Fecha Proceso</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="main-table-body"></tbody>
+        </table>
+      </div>
+      <div class="pagination-bar" id="pagination-pendientes-recibo"></div>
+    </div>
+
+    
+    <!-- DOCUMENTOS -->
+    <div id="view-documentos" class="view fade-in">
+      <div class="section-title">Gestión de Documentos</div>
+      <div class="section-sub">Archivos PDF/DOC/DOCX asociados a escrituras</div>
+      <div class="upload-area" id="doc-upload-area"
+        ondragover="event.preventDefault();this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="handleDocDrop(event)"
+        onclick="document.getElementById('doc-file-input').click()">
+        <div class="upload-icon"><i class="fa-solid fa-file-upload"></i></div>
+        <div class="upload-title">Arrastrar documentos de escrituras</div>
+        <div class="upload-sub">El nombre del archivo debe comenzar con el nÃºmero de escritura</div>
+        <div class="upload-formats mt-8">
+          <span class="format-badge">PDF</span>
+          <span class="format-badge">DOC</span>
+          <span class="format-badge">DOCX</span>
+        </div>
+      </div>
+      <input type="file" id="doc-file-input" multiple accept=".pdf,.doc,.docx" style="display:none" onchange="handleDocFiles(this.files)">
+      <div id="docs-list-container"></div>
+    </div>
+
+    <!-- CORREOS -->
+    <div id="view-correos" class="view fade-in">
+      <div class="section-title">Borradores de Correo</div>
+      <div class="section-sub">Correos generados que requieren revisión manual antes de enviar</div>
+      <div class="toolbar">
+        <select class="select-filter" id="filter-mail-tipo" onchange="renderMailsList()">
+          <option value="">Todos los tipos</option>
+          <option value="certificado">Certificados</option>
+          <option value="recibo">Recibos</option>
+        </select>
+        <select class="select-filter" id="filter-mail-gob" onchange="renderMailsList()">
+          <option value="">Gobernaciones</option>
+        </select>
+      </div>
+      <div id="mails-list"></div>
+    </div>
+
+    <!-- IMPORTAR -->
+    <div id="view-importar" class="view fade-in">
+      <div class="section-title">Importar desde Excel</div>
+      <div class="section-sub">Cargar archivo Informe.xlsx con registros notariales</div>
+
+      <div class="upload-area" id="excel-upload-area"
+        ondragover="event.preventDefault();this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="handleExcelDrop(event)"
+        onclick="document.getElementById('excel-file-input').click()">
+        <div class="upload-icon"><i class="fa-solid fa-file-excel"></i></div>
+        <div class="upload-sub">Arrastre el archivo Excel o haga clic para seleccionar</div>
+        <div class="upload-formats mt-8">
+          <span class="format-badge">XLSX</span>
+          <span class="format-badge">XLS</span>
+          <span class="format-badge">CSV</span>
+        </div>
+      </div>
+      <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleExcelFile(this.files[0])">
+
+      <div style="font-family:'DM Serif Display',serif;font-size:16px;margin-bottom:12px;">Estructura Esperada</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Columna</th><th>Tipo</th><th>Descripción</th><th>Requerido</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="mono">escritura</td><td>texto</td><td>Número de escritura notarial</td><td><span class="badge badge-enviado">Sí</span></td></tr>
+            <tr><td class="mono">correo</td><td>texto</td><td>Email del destinatario</td><td><span class="badge badge-enviado">Sí</span></td></tr>
+            <tr><td class="mono">gobernacion</td><td>texto</td><td>Departamento: cundinamarca, bolivar, etc.</td><td><span class="badge badge-pendiente">Opc</span></td></tr>
+            <tr><td class="mono">nir</td><td>texto</td><td>Número de identificación de registro</td><td><span class="badge badge-enviado">Sí</span></td></tr>
+            <tr><td class="mono">notificacion</td><td>texto</td><td>Estado notificación recibo (pendiente/enviado)</td><td><span class="badge badge-pendiente">Opc</span></td></tr>
+            <tr><td class="mono">pago</td><td>texto</td><td>Estado del pago (ingresado/pendiente)</td><td><span class="badge badge-enviado">Sí</span></td></tr>
+            <tr><td class="mono">estado_ctl</td><td>texto</td><td>Estado de control (enviado/pendiente)</td><td><span class="badge badge-enviado">Sí</span></td></tr>
+            <tr><td class="mono">devolucion</td><td>texto</td><td>Devolución si aplica</td><td><span class="badge badge-generado pdf">Opc</span></td></tr>
+          </tbody>
+        </table>
+      </div>      
+  </main>
+</div>
+
+<!-- MODAL: DETALLE REGISTRO -->
+<div class="modal-overlay" id="modal-detalle">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modal-escritura-title">Escritura</div>
+        <div class="modal-sub" id="modal-escritura-sub"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-detalle')"><i class="fa fa-close"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="tabs" id="modal-tabs">
+        <div class="tab active" onclick="setModalTab('info',this)"></i><i class="fa fa-info"></i> Información</div>
+        <div class="tab" onclick="setModalTab('documentos',this)"></i><i class="fa fa-file"></i> Documentos</div>
+        <div class="tab" onclick="setModalTab('correo',this)"><i class="fa fa-envelope"></i> Correo Generado</div>
+      </div>
+      <div id="modal-tab-info">
+        <div class="detail-grid" id="detail-info-grid"></div>
+      </div>
+      <div id="modal-tab-documentos" style="display:none">
+        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('detail-doc-file-input').click()"><i class="fa fa-upload"></i>Adjuntar archivo local</button>
+        <input type="file" id="detail-doc-file-input" style="display:none" multiple accept=".pdf,.doc,.docx" onchange="handleDocFiles(this.files)">
+        <div style="margin-top:12px"></div>
+        <div id="modal-docs-list"></div>
+      </div>
+      <div id="modal-tab-correo" style="display:none">
+        <div id="modal-email-preview"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-warning" id="btn-reprocesar">Reprocesar <i class="fa fa-refresh"></i></button>
+      <button class="btn btn-primary" id="btn-marcar-enviado">Marcar como Enviado <i class="fa fa-check-circle"></i></button>
+      <button class="btn btn-primary" id="btn-save-detail">Guardar cambios <i class="fa fa-save"></i></button>
+      <button class="btn btn-secondary" onclick="closeModal('modal-detalle')">Cerrar <i class="fa fa-close"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: AGREGAR REGISTRO -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title"><i class="fa fa-plus"></i> Nuevo Registro</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-add')"><i class="fa fa-close"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Escritura *</label>
+          <input class="form-input" id="add-escritura" placeholder="1234">
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Correo *</label>
+          <input class="form-input" id="add-correo" type="email" placeholder="pepito@ejemplo.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">NIR *</label>
+          <input class="form-input" id="add-nir" placeholder="202620...">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notificación</label>
+          <select class="form-select" id="add-notif">
+            <option value="pendiente">Pendiente</option>
+            <option value="enviado">Enviado</option>
+          </select>
+        </div>        
+        <div class="form-group">
+          <label class="form-label">Gobernación</label>
+          <select class="form-select" id="add-gob">
+            <option value="cundinamarca">Cundinamarca</option>
+            <option value="bolivar">Bolívar</option>
+            <option value="tolima">Tolima</option>
+            <option value="boyaca">Boyacá</option>
+            <option value="santander">Santander</option>
+            <option value="atlantico">Atlántico</option>
+            <option value="antioquia">Antioquia</option>
+            <option value="magdalena">Magdalena</option>
+            <option value="meta">Meta</option>
+            <option value="">— sin gobernación —</option>
+          </select>
+        </div>        
+        <div class="form-group">
+          <label class="form-label">Pago</label>
+          <select class="form-select" id="add-pago">
+            <option value="pendiente">Pendiente</option>
+            <option value="ingresado">Ingresado</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Estado CTL</label>
+          <select class="form-select" id="add-estado">
+            <option value="pendiente">Pendiente</option>            
+            <option value="descargado">Descargado</option>
+            <option value="enviado">Enviado</option>
+          </select>
+        </div>   
+        <div class="form-group full">
+          <label class="form-label">Ruta Documento</label>
+          <input class="form-input" id="add-ruta" placeholder="Ruta del documento...">
+        </div>     
+        <div class="form-group full">
+          <label class="form-label">Observaciones</label>
+          <input class="form-input" id="add-observaciones" placeholder="Observaciones adicionales...">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add')"><i class="fa fa-times"></i></button>
+      <!-- Nuevo: guardar sin procesar -->
+      <button class="btn btn-primary" onclick="guardarNuevoRegistro()"><i class="fa fa-save"></i></button>
+      <div class="form-group full">
+      <label class="form-label">Ruta Documento</label>
+      <input class="form-input" id="add-ruta">
+    </div>
+    </div>        
+  </div>
+</div>
+
+<!-- MODAL: LOG PROCESAMIENTO -->
+<div class="modal-overlay" id="modal-proceso">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title"><i class="fa fa-cogs"></i> Procesando Registros</div>
+        <div class="modal-sub" id="proceso-sub">Ejecutando automatización...</div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="progress-bar mb-12" style="height:6px">
+        <div class="progress-fill" id="proceso-progress" style="width:0%"></div>
+      </div>
+      <div class="process-log" id="process-log"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" id="btn-proceso-ok" onclick="closeModal('modal-proceso')" style="display:none"><i class="fa fa-check"></i> Listo</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS -->
+<div class="notif-container" id="notif-container"></div>
+
+<script>
+function closeSidebarOnMobile() {
+  if (window.innerWidth <= 700) {
+    document.body.classList.add('sidebar-hidden');
+  }
+}
+
+// ================================================================
+// DATA STORE
+// ================================================================
+let REGISTROS = [];
+let DOCUMENTOS = {}; // { escritura: [{name, size, type, file}] }
+let BORRADORES = {}; // { escritura: {asunto, cuerpo, adjuntos, tipo, gob} }
+let selectedRows = new Set();
+let sortField = 'fecha_proceso';
+let sortAsc = false;
+let currentDetailId = null;
+let currentView = 'registros';
+const PAGINATION_STATE = {
+  registros: { page: 1, pageSize:30 },
+  pendientes: { page: 1, pageSize: 30 },
+  procesados: { page: 1, pageSize: 30 },
+  liq2025: { page: 1, pageSize: 30 },
+  liq2026: { page: 1, pageSize: 30 },
+};
+
+let TABLE_COUNTS = { liq: 0, liq_2025: 0, liq_2026: 0 };
+let TABLE_CACHE = { liq_2025: [], liq_2026: [] };
+let statsLoaded = false;
+
+function getPageState(view) {
+  return PAGINATION_STATE[view] || PAGINATION_STATE.registros;
+}
+
+function parseDateValue(value) {
+  if (!value) return null;
+  const trimmed = String(value).trim();
+  const parsed = Date.parse(trimmed);
+  if (Number.isFinite(parsed)) return parsed;
+  const match = trimmed.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const year = Number(match[3]);
+  const hour = Number(match[4] || 0);
+  const minute = Number(match[5] || 0);
+  const second = Number(match[6] || 0);
+  return Date.UTC(year, month, day, hour, minute, second);
+}
+
+function compareRows(a, b) {
+  const fa = normalizeSortValue(a[sortField]);
+  const fb = normalizeSortValue(b[sortField]);
+
+  if (sortField === 'fecha_proceso') {
+    const da = parseDateValue(a.fecha_proceso);
+    const db = parseDateValue(b.fecha_proceso);
+    if (da !== null || db !== null) {
+      if (da === null) return sortAsc ? 1 : -1;
+      if (db === null) return sortAsc ? -1 : 1;
+      return sortAsc ? da - db : db - da;
+    }
+  }
+
+  const cmp = fa.localeCompare(fb);
+  return sortAsc ? cmp : -cmp;
+}
+
+function normalizeSortValue(value) {
+  if (value === null || value === undefined) return '';
+  return String(value).trim().toLowerCase();
+}
+
+// Toggle sidebar collapse (button + fixed icon)
+function toggleSidebar() {
+  document.body.classList.toggle('sidebar-hidden');
+}
+
+function paginateRows(rows, page, pageSize) {
+  const safePage = Math.max(1, page);
+  const start = (safePage - 1) * pageSize;
+  return rows.slice(start, start + pageSize);
+}
+
+function getRowCountForView(view) {
+  if (view === 'pendientes') return getFilteredPendientes().length;
+  if (view === 'procesados') return getFilteredProcesados().length;
+  if (view === 'liq2025') return getFilteredLiqTable('liq_2025').length;
+  if (view === 'liq2026') return getFilteredLiqTable('liq_2026').length;
+  return getFiltered().length;
+}
+
+function getFilteredLiqTable(tableName) {
+  const viewKey = tableName.replace('_', '');
+  const searchEl = document.getElementById(`search-${viewKey}`);
+  const searchTerm = normalizar(searchEl?.value || '');
+  const rows = TABLE_CACHE[tableName] || [];
+  if (!searchTerm) return rows;
+  return rows.filter(r => {
+    const esc = normalizarEscritura(r.escritura);
+    const nir = normalizar(String(r.nir || ''));
+    const correo = normalizar(String(r.correo || ''));
+    const gob = normalizar(String(r.gobernacion || ''));
+    return esc.includes(searchTerm) || nir.includes(searchTerm) || correo.includes(searchTerm) || gob.includes(searchTerm);
+  });
+}
+
+function renderCurrentView() {
+  if (currentView === 'pendientes') renderPendientes();
+  else if (currentView === 'procesados') renderProcesados();
+  else if (currentView === 'registros') renderTable();
+  else if (currentView === 'liq2025') renderLiqTable('liq_2025');
+  else if (currentView === 'liq2026') renderLiqTable('liq_2026');
+  else if (currentView === 'consolidado') renderConsolidado();
+  else if (currentView === 'backup') renderBackupView();
+  else if (currentView === 'recibos') renderPendientesRecibo();
+  else if (currentView === 'calificacion') renderPendientesCTLVer();
+  else if (currentView === 'pagos') renderPendientesPagos();
+}
+
+function resetPagination(view) {
+  const state = getPageState(view);
+  state.page = 1;
+}
+
+function setPage(view, page) {
+  const state = getPageState(view);
+  const totalRows = getRowCountForView(view);
+  const totalPages = Math.max(1, Math.ceil(totalRows / state.pageSize));
+  state.page = Math.min(Math.max(1, page), totalPages);
+  renderCurrentView();
+}
+
+function setPageSize(view, size) {
+  const state = getPageState(view);
+  state.pageSize = Number(size) || 20;
+  state.page = 1;
+  renderCurrentView();
+}
+
+function renderPagination(view, totalRows) {
+  const state = getPageState(view);
+  const totalPages = Math.max(1, Math.ceil(totalRows / state.pageSize));
+  const container = document.getElementById(`pagination-${view}`);
+  if (!container) return;
+  container.innerHTML = `
+    <div class="pagination-info">Página ${state.page} de ${totalPages}  ${totalRows} registro${totalRows !== 1 ? 's' : ''}</div>
+    <div class="pagination-controls">
+      <button onclick="setPage('${view}', 1)" ${state.page === 1 ? 'disabled' : ''}><<</button>
+      <button onclick="setPage('${view}', ${state.page - 1})" ${state.page === 1 ? 'disabled' : ''}><</button>
+      <button onclick="setPage('${view}', ${state.page + 1})" ${state.page === totalPages ? 'disabled' : ''}>></button>
+      <button onclick="setPage('${view}', ${totalPages})" ${state.page === totalPages ? 'disabled' : ''}>>></button>
+      <select onchange="setPageSize('${view}', this.value)">
+        <option value="10" ${state.pageSize===10?'selected':''}>10</option>
+        <option value="20" ${state.pageSize===20?'selected':''}>20</option>
+        <option value="50" ${state.pageSize===50?'selected':''}>50</option>
+        <option value="100" ${state.pageSize===100?'selected':''}>100</option>
+      </select>
+    </div>
+  `;
+}
+
+// ================================================================
+// NORMALIZACIóN
+// ================================================================
+function normalizar(str) {
+  if (str === null || str === undefined) return '';
+  str = String(str).trim().toLowerCase();
+  str = str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  // Limpiar .0 al final (123.0 â†’ 123)
+  str = str.replace(/^(\d+)\.0$/, '$1');
+  return str;
+}
+function normalizarEscritura(val) {
+  if (val === null || val === undefined) return '';
+  val = String(val).trim();
+  val = val.replace(/\.0$/, '');
+  return val;
+}
+function capFirst(text) {
+  if (text === null || text === undefined) return '';
+  text = String(text);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+function getFiltered() {
+  const qEl = document.getElementById('search-input') || { value: '' };
+  const q = String(qEl.value || '').trim().toLowerCase();
+  const fE = (document.getElementById('filter-estado') || {value:''}).value;
+  const fP = (document.getElementById('filter-pago') || {value:''}).value;
+  const fN = (document.getElementById('filter-notificacion') || {value:''}).value;
+  const fG = (document.getElementById('filter-gob') || {value:''}).value;
+  let rows = [...REGISTROS];
+  // BÃºsqueda EXACTA (no aproximada): coincidencia completa en escritura, NIR o correo
+  if (q) {
+    const qNorm = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    rows = rows.filter(r => {
+      const esc = normalizarEscritura(r.escritura).toLowerCase();
+      const nir = normalizar(String(r.nir||'')).toLowerCase();
+      const correo = normalizar(String(r.correo||'')).toLowerCase();
+      return esc === qNorm || nir === qNorm || correo === qNorm;
+    });
+  }
+  if (fE) rows = rows.filter(r => normalizar(r.estado_ctl) === fE);
+  if (fP) rows = rows.filter(r => normalizar(r.pago) === fP);
+  if (fN) rows = rows.filter(r => normalizar(r.notificacion) === fN);
+  if (fG) rows = rows.filter(r => normalizar(r.gobernacion) === fG);
+  // sort
+  rows.sort(compareRows);
+  return rows;
+}
+function getFilteredPendientes() {
+  const qEl = document.getElementById('search-pendientes') || { value: '' };
+  const q = String(qEl.value || '').trim().toLowerCase();
+  const fG = (document.getElementById('filter-pend-gob') || {value:''}).value;
+  let rows = REGISTROS.filter(r => normalizar(r.notificacion) === 'enviado');
+  if (q) {
+    const qNorm = q.normalize('NFD').replace(/[ - ]/g, '');
+    rows = rows.filter(r => {
+      const esc = normalizarEscritura(r.escritura).toLowerCase();
+      const nir = normalizar(String(r.nir||'')).toLowerCase();
+      const correo = normalizar(String(r.correo||'')).toLowerCase();
+      return esc === qNorm || nir === qNorm || correo === qNorm;
+    });
+  }
+  if (fG) rows = rows.filter(r => normalizar(r.gobernacion) === fG);
+  rows.sort(compareRows);
+  return rows;
+}
+function getFilteredProcesados() {
+  const qEl = document.getElementById('search-procesados') || { value: '' };
+  const q = String(qEl.value || '').trim().toLowerCase();
+  const fG = (document.getElementById('filter-proc-gob') || {value:''}).value;
+  let rows = REGISTROS.filter(r => normalizar(r.notificacion) === 'enviado' && normalizar(r.pago) === 'ingresado');
+  if (q) {
+    const qNorm = q.normalize('NFD').replace(/[ - ]/g, '');
+    rows = rows.filter(r => {
+      const esc = normalizarEscritura(r.escritura).toLowerCase();
+      const nir = normalizar(String(r.nir||'')).toLowerCase();
+      const correo = normalizar(String(r.correo||'')).toLowerCase();
+      return esc === qNorm || nir === qNorm || correo === qNorm;
+    });
+  }
+  if (fG) rows = rows.filter(r => normalizar(r.gobernacion) === fG);
+  rows.sort(compareRows);
+  return rows;
+}
+const PLANTILLAS_RECIBO = {
+  cundinamarca: {
+    asunto: (e, n) => `Escritura ${e} NIR ${n} - Recibo Gobernación de Cundinamarca`,
+    cuerpo: (e, n) => `Estimado(a) cliente,
+   â€” Comunicarse directamente con la NotarÃ­a donde se otorgÃ³ la escritura
+   â€” Presentar la solicitud de nota aclaratoria o correcciÃ³n de error
+   â€” Adjuntar copia de la escritura pÃºblica original
+   â€” Tiempo estimado: 3 a 15 dÃ­as hÃ¡biles
+
+â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+INFORMACIÃ“N DE ATENCIÃ“N Y TIEMPOS
+â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+
+â€¢ Horario de atenciÃ³n: Lunes a viernes, 8:00 a.m. â€“ 5:00 p.m.
+â€¢ Tiempo de respuesta estÃ¡ndar: 2 a 5 dÃ­as hÃ¡biles
+â€¢ Para consultas: comunÃ­quese con nuestro equipo de soporte
+
+â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+INFORMACIÃ“N DE LIQUIDACIÃ“N
+â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+
+La liquidaciÃ³n y derechos notariales correspondientes a esta escritura han sido procesados. El comprobante de pago se adjunta en este correo junto con el certificado.
+
+Si requiere informaciÃ³n adicional sobre el estado de su trÃ¡mite, no dude en contactarnos.
+
+Cordialmente,
+Sistema de GestiÃ³n Notarial
+`
+  },
+  bolivar: {
+    asunto: (e, n) => `Escritura ${e} NIR ${n} - Recibo GobernaciÃ³n de BolÃ­var`,
+    cuerpo: (e, n) => `Estimado(a) cliente,
+
+Se adjunta el recibo de impuesto departamental de la GobernaciÃ³n de BOLÃVAR para la Escritura N.Â° ${e} con NIR ${n}.
+
+ðŸ“‹ INSTRUCCIONES DE PAGO
+â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+1. Revise el recibo adjunto
+2. EfectÃºe el pago en entidades bancarias autorizadas en el departamento
+3. Guarde su soporte para el trÃ¡mite de registro ante la ORIP BolÃ­var
+
+ðŸ’³ ENLACE DE PAGO
+   â†’ Portal GobernaciÃ³n BolÃ­var: www.bolivar.gov.co/servicios
+
+â±ï¸ VIGENCIA Y PLAZOS
+â€¢ Vigencia del recibo: 2 MESES desde la fecha de emisiÃ³n
+â€¢ Vencido el plazo, el recibo pierde validez y deberÃ¡ tramitarse uno nuevo
+â€¢ OBLIGATORIO: Doble pago conforme a normativa departamental vigente
+
+El incumplimiento del doble pago puede resultar en la nulidad del proceso de registro.
+
+Cordialmente,
+Sistema de GestiÃ³n Notarial`
+  },
+  tolima: {
+    asunto: (e, n) => `Escritura ${e} NIR ${n} - Recibo GobernaciÃ³n del Tolima`,
+    cuerpo: (e, n) => `Estimado(a) cliente,
+
+Adjunto encontrarÃ¡ el recibo de impuesto departamental ante la GobernaciÃ³n del TOLIMA para la Escritura N.Â° ${e} con NIR ${n}.
+
+ðŸ“‹ INSTRUCCIONES DE PAGO
+â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+1. Descargue e imprima el recibo adjunto
+2. Cancele en efectivo o mediante transferencia en banco autorizado
+3. El comprobante es indispensable para el proceso de escrituraciÃ³n
+
+ðŸ’³ CANAL DE PAGO DIGITAL
+   â†’ SecretarÃ­a de Hacienda Tolima: www.tolima.gov.co/hacienda
+
+â±ï¸ PLAZOS Y VIGENCIA
+â€¢ VIGENCIA: 2 meses calendario desde la expediciÃ³n del recibo
+â€¢ Pasado este tiempo, deberÃ¡ tramitar un nuevo recibo actualizado
+â€¢ IMPORTANTE: Se requieren DOS pagos consecutivos obligatorios
+
+El primer pago habilita el radicado; el segundo pago confirma la liquidaciÃ³n final.
+
+Atentamente,
+Sistema de GestiÃ³n Notarial`
+  },
+  boyaca: {
+    asunto: (e, n) => `Escritura ${e} NIR ${n} - Recibo GobernaciÃ³n de BoyacÃ¡`,
+    cuerpo: (e, n) => `Estimado(a) cliente,
+
+Le enviamos el recibo de liquidaciÃ³n departamental de la GobernaciÃ³n de BOYACÃ correspondiente a la Escritura N.Â° ${e} con NIR ${n}.
+
+ðŸ“‹ INSTRUCCIONES DE PAGO
+â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+1. Verifique los datos del recibo adjunto
+2. Realice el pago en entidades bancarias habilitadas o PSE
+3. Conserve el soporte para la radicaciÃ³n ante la ORIP BoyacÃ¡
+
+ðŸ’³ ACCESO EN LÃNEA
+   â†’ Portal BoyacÃ¡: www.boyaca.gov.co/tramites-en-linea
+
+â±ï¸ INFORMACIÃ“N DE VIGENCIA
+â€¢ El recibo es vÃ¡lido por 2 MESES
+â€¢ Si vence sin haberse cancelado, se generarÃ¡ un nuevo recibo con intereses
+â€¢ Normativa establece DOBLE PAGO como requisito obligatorio
+
+AsegÃºrese de gestionar ambas cuotas dentro del plazo establecido.
+
+Cordialmente,
+Sistema de GestiÃ³n Notarial`
+  },
+  santander: {
+    asunto: (e, n) => `Escritura ${e} NIR ${n} - Recibo GobernaciÃ³n de Santander`,
+    cuerpo: (e, n) => `Estimado(a) cliente,
+
+Remitimos el recibo del impuesto departamental de la GobernaciÃ³n de SANTANDER para la Escritura N.Â° ${e}, NIR ${n}.
+
+ðŸ“‹ INSTRUCCIONES DE PAGO
+â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+1. Abra el documento PDF adjunto
+2. Cancele en banco o mediante portal web habilitado
+3. El comprobante debe presentarse en la ORIP Santander
+
+ðŸ’³ PAGO EN LÃNEA
+   â†’ SecretarÃ­a Hacienda Santander: www.santander.gov.co/hacienda
+
+â±ï¸ VIGENCIA Y CONDICIONES
+â€¢ Vigencia: 2 MESES calendario
+â€¢ DespuÃ©s del vencimiento se aplicarÃ¡n recargos por mora
+â€¢ Es OBLIGATORIO realizar el pago en DOS cuotas
+
+Ambas cuotas deben quedar registradas en el sistema de la gobernaciÃ³n.
+
+Atentamente,
+Sistema de GestiÃ³n Notarial`
+  },
+  atlantico: {
+    asunto: (e, n) => `Escritura ${e} NIR ${n} - Recibo GobernaciÃ³n del AtlÃ¡ntico`,
+    cuerpo: (e, n) => `Estimado(a) cliente,
+
+Se adjunta recibo de liquidaciÃ³n departamental de la GobernaciÃ³n del ATLÃNTICO para la Escritura N.Â° ${e} con NIR ${n}.
+
+ðŸ“‹ INSTRUCCIONES DE PAGO
+â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+1. Revise el recibo adjunto cuidadosamente
+2. EfectÃºe el pago en entidades bancarias o por PSE
+3. Conserve el recibo sellado como soporte del trÃ¡mite
+
+ðŸ’³ PORTALES DE PAGO
+   â†’ GobernaciÃ³n AtlÃ¡ntico: www.atlantico.gov.co
+   â†’ SecretarÃ­a de Hacienda: hacienda.atlantico.gov.co
+
+â±ï¸ PLAZOS VIGENTES
+â€¢ VIGENCIA DEL RECIBO: 2 meses desde su expediciÃ³n
+â€¢ Recibo vencido: requiere nueva liquidaciÃ³n con actualizaciÃ³n de valores
+â€¢ DOBLE PAGO OBLIGATORIO conforme a normativa departamental
+
+El no cumplimiento del doble pago puede invalidar el registro notarial.
+
+Cordialmente,
+Sistema de GestiÃ³n Notarial`
+  },
+  antioquia: {
+    asunto: (e, n) => `Escritura ${e} NIR ${n} - Recibo GobernaciÃ³n de Antioquia`,
+    cuerpo: (e, n) => `Estimado(a) cliente,
+
+Adjuntamos el recibo del impuesto departamental de la GobernaciÃ³n de ANTIOQUIA para la Escritura N.Â° ${e} con NIR ${n}.
+
+ðŸ“‹ INSTRUCCIONES DE PAGO
+â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+1. Descargue el recibo adjunto en PDF
+2. Cancele en banco Bancolombia, Davivienda o PSE
+3. El soporte de pago es obligatorio para continuar el proceso
+
+ðŸ’³ PLATAFORMAS DE PAGO
+   â†’ GobernaciÃ³n Antioquia: www.antioquia.gov.co
+   â†’ Portal de TrÃ¡mites: tramites.antioquia.gov.co
+
+â±ï¸ VIGENCIA Y REQUISITOS
+â€¢ Recibo vÃ¡lido por 2 MESES calendarios
+â€¢ Superado el plazo: nueva liquidaciÃ³n requerida con valores actualizados
+â€¢ DOBLE PAGO: obligatorio por decreto departamental de Antioquia
+
+Primer pago: al radicar. Segundo pago: 30 dÃ­as hÃ¡biles despuÃ©s.
+
+Atentamente,
+Sistema de GestiÃ³n Notarial`
+  },
+  magdalena: {
+    asunto: (e, n) => `Escritura ${e} NIR ${n} - Recibo GobernaciÃ³n del Magdalena`,
+    cuerpo: (e, n) => `Estimado(a) cliente,
+
+Le hacemos llegar el recibo del impuesto departamental de la GobernaciÃ³n del MAGDALENA para la Escritura N.Â° ${e} con NIR ${n}.
+
+ðŸ“‹ INSTRUCCIONES DE PAGO
+â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+1. Verifique el recibo adjunto
+2. Cancele en banco autorizado o por medios electrÃ³nicos
+3. El comprobante es requerido para el registro ante la ORIP Magdalena
+
+ðŸ’³ PAGO DIGITAL
+   â†’ GobernaciÃ³n Magdalena: www.magdalena.gov.co
+   â†’ Hacienda Departamental: hacienda.magdalena.gov.co
+
+â±ï¸ CONDICIONES DE PAGO
+â€¢ Vigencia: 2 MESES a partir de la fecha de emisiÃ³n
+â€¢ Recibo vencido genera nueva liquidaciÃ³n con recargos
+â€¢ PAGO DOBLE OBLIGATORIO segÃºn normativa del Magdalena
+
+Recuerde que ambos pagos deben realizarse dentro del perÃ­odo de vigencia del recibo.
+
+Cordialmente,
+Sistema de GestiÃ³n Notarial`
+  }
+};
+
+const PLANTILLAS_CERTIFICADO = {
+  default: {
+    asunto: (e, n) => `Escritura ${e} NIR ${n} - Certificado de TradiciÃ³n y Libertad`,
+    cuerpo: (e, n) => `Estimado(a) cliente,
+
+Adjunto a este mensaje encontrarÃ¡ el Certificado de TradiciÃ³n y Libertad correspondiente a la Escritura N.Â° ${e} con NIR ${n}.
+
+Por favor revise el documento y confirme que los datos correspondan exactamente a su escritura.
+
+Si detecta alguna inconsistencia, comunÃ­quese con nosotros de inmediato para atender la situaciÃ³n.
+
+Cordialmente,
+Sistema de GestiÃ³n Notarial`
+  }
+};
+
+function esRecibo(reg) {
+  if (!reg) return false;
+  const esc = normalizarEscritura(reg.escritura);
+  if (tieneDocKind(esc, 'recibo')) return true;
+  if (tieneDocKind(esc, 'certificado')) return false;
+  return normalizar(reg.pago) === 'ingresado';
+}
+
+function generarCorreo(reg) {
+  return esRecibo(reg) ? generarCorreoRecibo(reg) : generarCorreoCertificado(reg);
+}
+
+function generarCorreoCertificado(reg) {
+  const asunto = PLANTILLAS_CERTIFICADO.default.asunto(reg.escritura, reg.nir);
+  const cuerpo = PLANTILLAS_CERTIFICADO.default.cuerpo(reg.escritura, reg.nir);
+  return { asunto, cuerpo, tipo: 'certificado', gob: normalizar(reg.gobernacion) };
+}
+
+function generarCorreoRecibo(reg) {
+  const gob = normalizar(reg.gobernacion);
+  const plantilla = PLANTILLAS_RECIBO[gob] || PLANTILLAS_RECIBO['cundinamarca'];
+  const asunto = plantilla.asunto(reg.escritura, reg.nir);
+  const cuerpo = plantilla.cuerpo(reg.escritura, reg.nir);
+  return { asunto, cuerpo, tipo: 'recibo', gob };
+}
+
+
+// ================================================================
+function filtrarPendientes(registros) {
+  return registros.filter(r => {
+    const notificacion = normalizar(r.notificacion);
+    return notificacion === 'enviado';
+  });
+}
+
+// ================================================================
+// PROCESAMIENTO
+// ================================================================
+async function procesarRegistro(reg) {
+  const escritura = normalizarEscritura(reg.escritura);
+  // Buscar documentos
+  const docs = DOCUMENTOS[escritura] || [];
+  // Generar correo
+  const mail = generarCorreo(reg);
+  BORRADORES[escritura] = {
+    ...mail,
+    para: reg.correo,
+    adjuntos: docs.map(d => d.name)
+  };
+  // Marcar como procesado
+  reg.estado_ctl = 'enviado';
+  reg.fecha_proceso = new Date().toLocaleString('es-CO');
+  return mail;
+}
+
+async function procesarTodos() {
+  const pendientes = filtrarPendientes(REGISTROS);
+  if (!pendientes.length) {
+    showNotif('No hay registros pendientes para procesar', 'info');
+    return;
+  }
+  openModal('modal-proceso');
+  const log = document.getElementById('process-log');
+  const prog = document.getElementById('proceso-progress');
+  const sub = document.getElementById('proceso-sub');
+  log.innerHTML = '';
+  let ok = 0;
+  for (let i = 0; i < pendientes.length; i++) {
+    const reg = pendientes[i];
+    const pct = Math.round(((i+1)/pendientes.length)*100);
+    prog.style.width = pct + '%';
+    sub.textContent = `Procesando ${i+1} de ${pendientes.length}...`;
+    await new Promise(r => setTimeout(r, 180));
+    try {
+      const mail = await procesarRegistro(reg);
+      // Enviar segÃºn tipo
+      let enviado = false;
+      if (mail.tipo === 'recibo') {
+        enviado = await procesarReciboBackendUnico(reg);
+      } else {
+        enviado = await enviarCertificadoBackendUnico(reg);
+      }
+      if (enviado) {
+        reg.estado_ctl = 'enviado';
+        reg.fecha_proceso = new Date().toLocaleString('es-CO');
+        try { await updateRegistroOnServer(normalizarEscritura(reg.escritura), { estado_ctl: reg.estado_ctl, fecha_proceso: reg.fecha_proceso }); } catch(e){ console.warn('No se pudo actualizar servidor tras envi­o:', e); }
+        ok++;
+        log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-ok">Escritura ${reg.escritura} ${mail.tipo} enviado ${reg.correo}</span></div>`;
+      } else {
+        reg.estado_ctl = 'pendiente';
+        reg.fecha_proceso = null;
+        log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-err">Falló envío escritura ${reg.escritura}</span></div>`;
+      }
+    } catch(e) {
+      log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-err">Error escritura ${reg.escritura}: ${e.message}</span></div>`;
+    }
+    log.scrollTop = log.scrollHeight;
+  }
+  prog.classList.add('green');
+  sub.textContent = `Completado: ${ok} registros procesados`;
+  log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-ok"> Proceso finalizado: ${ok}/${pendientes.length} exitosos</span></div>`;
+  document.getElementById('btn-proceso-ok').style.display = '';
+  actualizarUI();
+  showNotif(`${ok} registros procesados correctamente`, 'success');
+}
+
+async function procesarSeleccionados() {
+  const sel = [...selectedRows];
+  if (!sel.length) { showNotif('Seleccione al menos un registro', 'info'); return; }
+  const regs = REGISTROS.filter(r => sel.includes(r.escritura));
+  const pendientes = filtrarPendientes(regs);
+  if (!pendientes.length) { showNotif('Los registros seleccionados ya estan procesados o no cumplen el filtro', 'info'); return; }
+  const targetTable = askTargetLiqTable('liq_2026');
+  openModal('modal-proceso');
+  const log = document.getElementById('process-log');
+  const prog = document.getElementById('proceso-progress');
+  log.innerHTML = '';
+  for (let i = 0; i < pendientes.length; i++) {
+    const reg = pendientes[i];
+    prog.style.width = Math.round(((i+1)/pendientes.length)*100) + '%';
+    await new Promise(r => setTimeout(r, 160));
+    const mail = await procesarRegistro(reg);
+    let enviado = false;
+    if (mail.tipo === 'recibo') {
+      enviado = await procesarReciboBackendUnico(reg);
+    } else {
+      enviado = await enviarCertificadoBackendUnico(reg);
+    }
+    if (enviado) {
+      reg.estado_ctl = 'enviado'; reg.fecha_proceso = new Date().toLocaleString('es-CO');
+      try { await updateRegistroOnServer(normalizarEscritura(reg.escritura), { estado_ctl: reg.estado_ctl, fecha_proceso: reg.fecha_proceso }); } catch(e){console.warn(e);}      
+      if (targetTable && normalizar(reg.pago) === 'ingresado' && normalizar(reg.notificacion).includes('enviado')) {
+        await moveRegistroATabla(normalizarEscritura(reg.escritura), targetTable);
+      }
+      log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-ok">Escritura ${reg.escritura} enviada</span></div>`;
+    } else {
+      log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-err">Error envío ${reg.escritura}</span></div>`;
+    }
+    log.scrollTop = log.scrollHeight;
+  }
+  document.getElementById('btn-proceso-ok').style.display = '';
+  actualizarUI();
+  showNotif(`${pendientes.length} registros procesados`, 'success');
+}
+
+// ================================================================
+// RENDER UI
+// ================================================================
+function actualizarUI() {
+  const total = REGISTROS.length;
+  const pendientes = filtrarPendientes(REGISTROS).length;
+  const procesados = REGISTROS.filter(r => normalizar(r.notificacion) === 'enviado' && normalizar(r.pago) === 'ingresado').length;
+  const docs = Object.values(DOCUMENTOS).flat().length;
+  const drafts = Object.keys(BORRADORES).length;
+  const pct = total ? Math.round((procesados/total)*1000) : 0;
+
+  // Stats
+  ['stat-total','sb-total'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=total; });
+  ['stat-pend','sb-pend'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=pendientes; });
+  ['stat-proc','sb-proc'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=procesados; });
+  ['stat-docs','sb-docs'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=docs; });
+  const sd=document.getElementById('stat-drafts'); if(sd) sd.textContent=drafts;
+  const sb=document.getElementById('sb-mails'); if(sb) sb.textContent=drafts;
+  const sp=document.getElementById('stat-pct'); if(sp) sp.textContent=pct+'%';
+  const sr=document.getElementById('stat-ratio'); if(sr) sr.textContent=`${procesados} / ${total}`;
+  const pb=document.getElementById('progress-bar'); if(pb) pb.style.width=pct+'%';
+
+  // Selected count (global)
+  const selEl = document.getElementById('sel-count'); if (selEl) selEl.textContent = `Seleccionados: ${selectedRows.size}`;
+
+  // Gobernaciones sidebar
+  const gobs = [...new Set(REGISTROS.map(r=>normalizar(r.gobernacion)).filter(Boolean))];
+  const gobSide = document.getElementById('gob-sidebar');
+  if (gobSide) {
+    gobSide.innerHTML = gobs.map(g => {
+      const cnt = REGISTROS.filter(r=>normalizar(r.gobernacion)===g).length;
+      return `<div class="sidebar-item" onclick="filtrarPorGob('${g}')">
+        <span class="icon"></span> ${capFirst(g)}
+        <span class="sidebar-count">${cnt}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // Filtro gobernaciones
+  const fg = document.getElementById('filter-gob');
+  const fpg = document.getElementById('filter-pend-gob');
+  const fpr = document.getElementById('filter-proc-gob');
+  const fmg = document.getElementById('filter-mail-gob');
+  const gfg = document.getElementById('global-filter-gob');
+  if (fg) {
+    fg.innerHTML = '<option value="">Todas las gobernaciones</option>' +
+      gobs.map(g=>`<option value="${g}">${capFirst(g)}</option>`).join('');
+  }
+  if (fpg) {
+    fpg.innerHTML = '<option value="">Todas las gobernaciones</option>' +
+      gobs.map(g=>`<option value="${g}">${capFirst(g)}</option>`).join('');
+  }
+  if (fpr) {
+    fpr.innerHTML = '<option value="">Todas las gobernaciones</option>' +
+      gobs.map(g=>`<option value="${g}">${capFirst(g)}</option>`).join('');
+  }
+  if (fmg) {
+    fmg.innerHTML = '<option value="">Todas las gobernaciones</option>' +
+      gobs.map(g=>`<option value="${g}">${capFirst(g)}</option>`).join('');
+  }
+  if (gfg) {
+    gfg.innerHTML = '<option value="">Todas las gobernaciones</option>' + gobs.map(g=>`<option value="${g}">${capFirst(g)}</option>`).join('');
+  }
+
+  renderTable();
+  renderDashTable();
+  renderPendientes();
+  renderProcesados();
+  renderDocsList();
+  renderMailsList();
+}
+
+function updateLiqStatsUI(stats) {
+  TABLE_COUNTS = stats.table_counts || TABLE_COUNTS;
+  const s25 = TABLE_COUNTS.liq_2025 || 0;
+  const s26 = TABLE_COUNTS.liq_2026 || 0;
+  const sliq = TABLE_COUNTS.liq || 0;
+  const consolidated = s25 + s26;
+  const liq25El = document.getElementById('sb-liq2025'); if(liq25El) liq25El.textContent = s25;
+  const liq26El = document.getElementById('sb-liq2026'); if(liq26El) liq26El.textContent = s26;
+  const consolidadoEl = document.getElementById('sb-consolidado'); if(consolidadoEl) consolidadoEl.textContent = consolidated;
+  const tableLiqEl = document.getElementById('stat-table-liq'); if(tableLiqEl) tableLiqEl.textContent = sliq;
+  const tableLiq25El = document.getElementById('stat-table-liq2025'); if(tableLiq25El) tableLiq25El.textContent = s25;
+  const tableLiq26El = document.getElementById('stat-table-liq2026'); if(tableLiq26El) tableLiq26El.textContent = s26;
+}
+
+function estadoBadge(estado) {
+  const e = normalizar(estado);
+  if (e === 'enviado') return `<span class="badge badge-enviado badge-dot">Enviado</span>`;
+  if (e === 'pendiente') return `<span class="badge badge-pendiente badge-dot">Pendiente</span>`;
+  if (e === 'procesando') return `<span class="badge badge-procesando badge-dot">Procesando</span>`;
+  return `<span class="badge">${capFirst(estado||'-')}</span>`;
+}
+function pagoBadge(pago) {
+  const p = normalizar(pago);
+  if (p === 'ingresado') return `<span class="badge badge-ingresado">Ingresado</span>`;
+  if (p === 'pendiente') return `<span class="badge badge-pendiente">Pendiente</span>`;
+  return `<span class="badge">${capFirst(pago||'—')}</span>`;
+}
+function gobBadge(gobernacion) {
+  const g = normalizar(gobernacion);
+  if (!g) return `<span class="badge">—</span>`;
+  return `<span class="badge">${capFirst(g)}</span>`;
+}
+
+function renderTable() {
+  const tbody = document.getElementById('main-table-body');
+  if (!tbody) return;
+  const rows = getFiltered();
+  const label = document.getElementById('table-count-label');
+  if (label) label.textContent = `${rows.length} registro${rows.length !== 1 ? 's' : ''}`;
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="11"><div class="empty-state"><div class="empty-icon"></div><div class="empty-title">Sin registros</div><div class="empty-sub">Ajuste los filtros o importe un archivo Excel</div></div></td></tr>';
+    const pageBar = document.getElementById('pagination-registros');
+    if (pageBar) pageBar.innerHTML = '';
+    return;
+  }
+  const pageState = getPageState('registros');
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageState.pageSize));
+  if (pageState.page > totalPages) pageState.page = totalPages;
+  const pageRows = paginateRows(rows, pageState.page, pageState.pageSize);
+  tbody.innerHTML = pageRows.map(r => {
+    const docs = (DOCUMENTOS[normalizarEscritura(r.escritura)] || []).length;
+    const chk = selectedRows.has(r.escritura) ? 'checked' : '';
+    return `<tr class="${selectedRows.has(r.escritura) ? 'selected' : ''}">
+      <td class="cb-wrap"><input type="checkbox" ${chk} onchange="toggleRow('${r.escritura}',this)"></td>
+      <td class="td-escritura">${r.escritura}</td>
+      <td class="mono">${r.nir||'—'}</td>
+      <td style="font-size:11px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.correo||''}">${r.correo||'—'}</td>
+      <td>${pagoBadge(r.pago)}</td>
+      <td>${estadoBadge(r.estado_ctl)}</td>
+      <td>${estadoBadge(r.notificacion)}</td>
+      <td>${gobBadge(r.gobernacion)}</td>
+      <td style="text-align:center">${docs ? `<span class="badge badge-ingresado">${docs} doc${docs!==1?'s':''}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
+      <td style="font-size:10px;color:var(--muted)">${r.fecha_proceso||'—'}</td>
+      <td><div class="row-actions">
+        <button class="btn btn-ghost btn-sm" title="Ver detalle" onclick="verDetalle(${JSON.stringify(r.escritura)})"><i class="fas fa-eye"></i></button>
+        <button class="btn btn-primary btn-sm" title="Procesar" onclick="procesarUno(${JSON.stringify(r.escritura)})"><i class="fas fa-cogs"></i></button>
+        <button class="btn btn-danger btn-sm" title="Eliminar" onclick="eliminarRegistro(${JSON.stringify(r.escritura)})"><i class="fas fa-trash"></i></button>
+      </div></td>
+    </tr>`;
+  }).join('');
+  renderPagination('registros', rows.length);
+}
+function renderDashTable() {
+  const tbody = document.getElementById('dash-table-body');
+  if (!tbody) return;
+  const rows = filtrarPendientes(REGISTROS).slice(0, 10);
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--muted)">No hay registros pendientes</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(r => {
+    const tipo = esRecibo(r) ? `<span class="badge badge-ingresado">Recibo</span>` : `<span class="badge badge-pendiente">Certificado</span>`;
+    return `<tr>
+      <td class="td-escritura">${r.escritura}</td>
+      <td class="mono">${r.nir||'—'}</td>
+      <td style="font-size:11px">${r.correo||'—'}</td>
+      <td>${tipo}</td>
+      <td>${gobBadge(r.gobernacion)}</td>
+      <td>${estadoBadge(r.notificacion)}</td>
+      <td><button class="btn btn-primary btn-sm" onclick="procesarUno(${JSON.stringify(r.escritura)})"><i class="fas fa-cogs"></i> Procesar</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderPendientes() {
+  const tbody = document.getElementById('pend-table-body');
+  if (!tbody) return;
+  const rows = getFilteredPendientes();
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon"></div><div class="empty-title">Sin pendientes</div><div class="empty-sub">Todos los registros han sido procesados</div></div></td></tr>';
+    const pageBar = document.getElementById('pagination-pendientes');
+    if (pageBar) pageBar.innerHTML = '';
+    return;
+  }
+  const pageState = getPageState('pendientes');
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageState.pageSize));
+  if (pageState.page > totalPages) pageState.page = totalPages;
+  const pageRows = paginateRows(rows, pageState.page, pageState.pageSize);
+  tbody.innerHTML = pageRows.map(r => {
+    const tipo = esRecibo(r) ? `<span class="tipo-recibo">Recibo</span>` : `<span class="tipo-cert">Certificado</span>`;
+    const docs = (DOCUMENTOS[normalizarEscritura(r.escritura)] || []).length;
+    return `<tr>
+      <td class="td-escritura">${r.escritura}</td>
+      <td class="mono">${r.nir||'—'}</td>
+      <td style="font-size:11px">${r.correo||'—'}</td>
+      <td>${tipo}</td>
+      <td>${gobBadge(r.gobernacion)}</td>
+      <td>${estadoBadge(r.notificacion)}</td>
+      <td>${docs?`<span class="badge badge-ingresado">${docs}</span>`:'<span style="color:var(--muted)">0</span>'}</td>
+      <td><div class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick="verDetalle(${JSON.stringify(r.escritura)})"><i class="fas fa-eye"></i></button>
+        <button class="btn btn-primary btn-sm" onclick="procesarUno(${JSON.stringify(r.escritura)})"><i class="fas fa-cogs"></i> Procesar</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+  renderPagination('pendientes', rows.length);
+}
+
+function renderProcesados() {
+  const tbody = document.getElementById('proc-table-body');
+  if (!tbody) return;
+  const rows = getFilteredProcesados();
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon"> </div><div class="empty-title">Sin procesos</div></div></td></tr>';
+    const pageBar = document.getElementById('pagination-procesados');
+    if (pageBar) pageBar.innerHTML = '';
+    return;
+  }
+  const pageState = getPageState('procesados');
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageState.pageSize));
+  if (pageState.page > totalPages) pageState.page = totalPages;
+  const pageRows = paginateRows(rows, pageState.page, pageState.pageSize);
+  tbody.innerHTML = pageRows.map(r => {
+    const draft = BORRADORES[normalizarEscritura(r.escritura)];
+    return `<tr>
+      <td class="td-escritura">${r.escritura}</td>
+      <td class="mono">${r.nir||'—'}</td>
+      <td style="font-size:11px">${r.correo||'—'}</td>
+      <td>${gobBadge(r.gobernacion)}</td>
+      <td style="font-size:10px;color:var(--muted)">${r.fecha_proceso||'—'}</td>
+      <td>${draft?`<button class="btn btn-secondary btn-sm" onclick="verCorreo('${r.escritura}')"><i class="fas fa-envelope"></i> Ver borrador</button>`:'<span style="color:var(--muted)">—</span>'}</td>
+      <td><div class="row-actions">
+        <button class="btn btn-ghost btn-sm" title="Ver detalle" onclick="verDetalle(${JSON.stringify(r.escritura)})"><i class="fas fa-eye"></i></button>
+        <button class="btn btn-primary btn-sm" title="Procesar" onclick="procesarUno(${JSON.stringify(r.escritura)})"><i class="fas fa-cogs"></i></button>
+      </div></td>
+    </tr>`;
+  }).join('');
+  renderPagination('procesados', rows.length);
+}
+
+function renderLiqTable(tableName) {
+  const viewKey = tableName.replace('_', '');
+  const tbody = document.getElementById(`${viewKey}-table-body`);
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:40px;color:var(--muted)">Cargando registros...</td></tr>';
+  loadLiqTable(tableName);
+}
+
+async function loadLiqTable(tableName) {
+  const viewKey = tableName.replace('_', '');
+  const tbody = document.getElementById(`${viewKey}-table-body`);
+  const pageState = getPageState(viewKey);
+  try {
+    let rows = TABLE_CACHE[tableName] || [];
+    if (!rows.length) {
+      const res = await fetch(`/api/liq/table/${encodeURIComponent(tableName)}?limit=1000&page=1&sort_by=updated_at&desc=true`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      rows = await res.json();
+      if (!Array.isArray(rows)) rows = [];
+      TABLE_CACHE[tableName] = rows;
+    }
+    rows = getFilteredLiqTable(tableName);
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:40px;color:var(--muted)">No hay registros en esta tabla</td></tr>';
+      const pageBar = document.getElementById(`pagination-${viewKey}`);
+      if (pageBar) pageBar.innerHTML = '';
+      return;
+    }
+    const totalPages = Math.max(1, Math.ceil(rows.length / pageState.pageSize));
+    if (pageState.page > totalPages) pageState.page = totalPages;
+    const pageRows = paginateRows(rows, pageState.page, pageState.pageSize);
+    tbody.innerHTML = pageRows.map(r => {
+      const esc = r.escritura || '';
+      return `<tr>
+        <td class="td-escritura">${r.escritura || '—'}</td>
+        <td class="mono">${r.nir || '—'}</td>
+        <td style="font-size:11px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.correo || ''}">${r.correo || '—'}</td>
+        <td>${pagoBadge(r.pago)}</td>
+        <td>${estadoBadge(r.estado_ctl)}</td>
+        <td>${estadoBadge(r.notificacion)}</td>
+        <td>${gobBadge(r.gobernacion)}</td>
+        <td style="font-size:10px;color:var(--muted)">${r.fecha_proceso || r.updated_at || '—'}</td>
+        <td><div class="row-actions">
+          <button class="btn btn-ghost btn-sm" title="Ver detalle" onclick="verDetalle(${JSON.stringify(esc)})"><i class="fas fa-eye"></i></button>
+          <button class="btn btn-primary btn-sm" title="Procesar" onclick="procesarUno(${JSON.stringify(esc)})"><i class="fas fa-cogs"></i></button>
+        </div></td>
+      </tr>`;
+    }).join('');
+    renderPagination(viewKey, rows.length);
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:40px;color:var(--muted)">Error cargando tabla: ${escapeHtml(e.message)}</td></tr>`;
+    const pageBar = document.getElementById(`pagination-${viewKey}`);
+    if (pageBar) pageBar.innerHTML = '';
+  }
+}
+
+function limpiarFiltrosLiq(viewKey) {
+  const search = document.getElementById(`search-${viewKey}`);
+  if (search) search.value = '';
+  resetPagination(viewKey);
+  renderCurrentView();
+}
+
+function renderConsolidado() {
+  const body = document.getElementById('consolidado-body');
+  if (!body) return;
+  const liq = TABLE_COUNTS.liq || 0;
+  const liq2025 = TABLE_COUNTS.liq_2025 || 0;
+  const liq2026 = TABLE_COUNTS.liq_2026 || 0;
+  const total = liq2025 + liq2026;
+  body.innerHTML = `
+    <tr><td>liq</td><td>${liq}</td><td><button class="btn btn-ghost btn-sm" onclick="setView('registros', this)">Ver</button></td></tr>
+    <tr><td>liq_2025</td><td>${liq2025}</td><td><button class="btn btn-ghost btn-sm" onclick="setView('liq2025', this)">Ver</button></td></tr>
+    <tr><td>liq_2026</td><td>${liq2026}</td><td><button class="btn btn-ghost btn-sm" onclick="setView('liq2026', this)">Ver</button></td></tr>
+  `;
+  const tableLiqEl = document.getElementById('stat-table-liq'); if (tableLiqEl) tableLiqEl.textContent = liq;
+  const tableLiq25El = document.getElementById('stat-table-liq2025'); if (tableLiq25El) tableLiq25El.textContent = liq2025;
+  const tableLiq26El = document.getElementById('stat-table-liq2026'); if (tableLiq26El) tableLiq26El.textContent = liq2026;
+  const consolidadoEl = document.getElementById('sb-consolidado'); if (consolidadoEl) consolidadoEl.textContent = total;
+}
+
+function renderBackupView() {
+  const status = document.getElementById('backup-status');
+  if (!status) return;
+  status.innerHTML = `<div>Presione el botón de descarga para generar un backup Excel desde Supabase. La descarga se iniciará automáticamente.</div>`;
+}
+
+async function fetchLiqStats() {
+  try {
+    const res = await fetch('/api/liq/stats');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const stats = await res.json();
+    updateLiqStatsUI(stats);
+    return stats;
+  } catch (e) {
+    console.warn('No se pudo cargar estadísticas de liq:', e.message);
+    return null;
+  }
+}
+
+async function descargarBackupExcel() {
+  try {
+    const url = '/api/export/liq/download';
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.click();
+    showNotif('Descarga de backup iniciada', 'success');
+  } catch (e) {
+    showNotif(`Error descargando backup: ${e.message}`, 'error');
+  }
+}
+
+function askTargetLiqTable(defaultValue = 'liq_2026') {
+  const target = window.prompt('Destino de tabla para registros completos (liq_2025 o liq_2026):', defaultValue);
+  if (!target) return null;
+  const clean = target.trim().replace(/\s+/g, '').toLowerCase();
+  if (clean === 'liq_2025' || clean === 'liq_2026') return clean;
+  if (clean === 'liq2025') return 'liq_2025';
+  if (clean === 'liq2026') return 'liq_2026';
+  if (clean === '2025') return 'liq_2025';
+  if (clean === '2026') return 'liq_2026';
+  showNotif('Destino inválido. Use liq_2025 o liq_2026.', 'error');
+  return null;
+}
+
+async function moveRegistroATabla(esc, targetTable = 'liq_2026') {
+  if (!['liq_2025', 'liq_2026'].includes(targetTable)) {
+    showNotif(`Destino inválido: ${targetTable}`, 'error');
+    return false;
+  }
+  try {
+    const res = await fetch(`/api/liq/${encodeURIComponent(esc)}/move?target=${encodeURIComponent(targetTable)}`, {
+      method: 'POST',
+    });
+    if (!res.ok) {
+      const err = await res.text();
+      throw new Error(`${res.status} ${err}`);
+    }
+    REGISTROS = REGISTROS.filter(r => normalizarEscritura(r.escritura) !== normalizarEscritura(esc));
+    await fetchLiqStats();
+    actualizarUI();
+    return true;
+  } catch (e) {
+    console.warn('Error moviendo registro:', e);
+    showNotif(`No se pudo mover ${esc} a ${targetTable}`, 'error');
+    return false;
+  }
+}
+
+function renderDocsList() {
+  const cont = document.getElementById('docs-list-container');
+  if (!cont) return;
+  const entries = Object.entries(DOCUMENTOS);
+  if (!entries.length) {
+    cont.innerHTML = '<div class="empty-state"><div class="empty-icon"></div><div class="empty-title">Sin documentos cargados</div><div class="empty-sub">Arrastre archivos arriba para asociarlos</div></div>';
+    return;
+  }
+  cont.innerHTML = entries.map(([esc, docs]) => `
+    <div style="margin-bottom:16px">
+      <div style="font-family:'DM Serif Display',serif;font-size:15px;color:var(--primary);margin-bottom:8px">Escritura ${esc} <span style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">(${docs.length} archivo${docs.length!==1?'s':''})</span></div>
+      <div class="docs-list">
+        ${docs.map(d => `
+          <div class="doc-item">
+            <div class="doc-info">
+              <span class="doc-icon"><i class="fas fa-file"></i></span>
+              <div>
+                <div class="doc-name">${d.name}</div>
+                <div class="doc-size">${d.size}</div>
+              </div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="quitarDoc('${esc}','${d.name}')"><i class="fas fa-times"></i></button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderMailsList() {
+  const cont = document.getElementById('mails-list');
+  if (!cont) return;
+  const fTipo = (document.getElementById('filter-mail-tipo')||{value:''}).value;
+  const fGob = (document.getElementById('filter-mail-gob')||{value:''}).value;
+  let entries = Object.entries(BORRADORES);
+  if (fTipo) entries = entries.filter(([,m])=>m.tipo===fTipo);
+  if (fGob) entries = entries.filter(([,m])=>normalizar(m.gob||'')===fGob);
+  if (!entries.length) {
+    cont.innerHTML = '<div class="empty-state"><div class="empty-icon">âœ‰</div><div class="empty-title">Sin borradores generados</div><div class="empty-sub">Procese registros para generar borradores de correo</div></div>';
+    return;
+  }
+  cont.innerHTML = entries.map(([esc, mail]) => `
+    <div class="table-wrap" style="margin-bottom:12px">
+      <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface2)">
+        <div class="inline-flex">
+          <span style="font-family:'DM Serif Display',serif;font-size:15px">Escritura ${esc}</span>
+          <span class="badge ${mail.tipo==='certificado'?'badge-ingresado':'badge-pendiente'}">${capFirst(mail.tipo)}</span>
+          ${mail.gob?`<span class="gob-badge">${capFirst(mail.gob)}</span>`:''}
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="verCorreo('${esc}')">Ver borrador completo</button>
+      </div>
+      <div style="padding:12px 16px">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">ASUNTO</div>
+        <div style="font-size:13px;color:var(--primary)">${mail.asunto}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px;margin-bottom:2px">DESTINATARIO</div>
+        <div style="font-size:12px;font-family:'DM Mono',monospace">${mail.para||'—'}</div>
+        ${mail.adjuntos && mail.adjuntos.length ? `<div style="font-size:11px;color:var(--muted);margin-top:8px;margin-bottom:4px">ADJUNTOS (${mail.adjuntos.length})</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px">${mail.adjuntos.map(a=>`<span class="attach-item"><span class="attach-icon"><i class="fas fa-folder-open"></i></span>${a}</span>`).join('')}</div>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ================================================================
+// ACCIONES TABLA
+// ================================================================
+function sortBy(field) {
+  if (sortField === field) sortAsc = !sortAsc;
+  else { sortField = field; sortAsc = true; }
+  resetPagination('registros');
+  renderTable();
+}
+function toggleAll(chk) {
+  const rows = getFiltered();
+  rows.forEach(r => { if(chk.checked) selectedRows.add(r.escritura); else selectedRows.delete(r.escritura); });
+  renderTable();
+}
+function toggleRow(esc, chk) {
+  if (chk.checked) selectedRows.add(esc); else selectedRows.delete(esc);
+  renderTable();
+}
+function seleccionarTodos() {
+  const rows = getFiltered();
+  rows.forEach(r => selectedRows.add(r.escritura));
+  renderTable();
+}
+function limpiarFiltros() {
+  document.getElementById('search-input').value = '';
+  document.getElementById('filter-estado').value = '';
+  document.getElementById('filter-pago').value = '';
+  document.getElementById('filter-notificacion').value = '';
+  document.getElementById('filter-gob').value = '';
+  resetPagination('registros');
+  renderTable();
+}
+function limpiarFiltrosPendientes() {
+  const input = document.getElementById('search-pendientes');
+  const gob = document.getElementById('filter-pend-gob');
+  if (input) input.value = '';
+  if (gob) gob.value = '';
+  resetPagination('pendientes');
+  renderPendientes();
+}
+function limpiarFiltrosProcesados() {
+  const input = document.getElementById('search-procesados');
+  const gob = document.getElementById('filter-proc-gob');
+  if (input) input.value = '';
+  if (gob) gob.value = '';
+  resetPagination('procesados');
+  renderProcesados();
+}
+function filtrarPorGob(gob) {
+  const active = document.querySelector('.view.active');
+  if (active && active.id === 'view-pendientes') {
+    const f = document.getElementById('filter-pend-gob');
+    if (f) f.value = gob;
+    renderPendientes();
+    return;
+  }
+  if (active && active.id === 'view-procesados') {
+    const f = document.getElementById('filter-proc-gob');
+    if (f) f.value = gob;
+    renderProcesados();
+    return;
+  }
+  setView('registros', document.querySelector('.sidebar-item:nth-child(2)'));
+  const f = document.getElementById('filter-gob');
+  if (f) f.value = gob;
+  renderTable();
+}
+function eliminarRegistro(esc) {
+  if (!confirm(`Â¿Eliminar escritura ${esc}?`)) return;
+  REGISTROS = REGISTROS.filter(r => r.escritura !== esc);
+  delete BORRADORES[esc];
+  actualizarUI();
+  showNotif(`Escritura ${esc} eliminada`, 'info');
+}
+
+async function procesarUno(esc) {
+  const escNorm = normalizarEscritura(esc);
+  const reg = REGISTROS.find(r => normalizarEscritura(r.escritura) === escNorm);
+  if (!reg) {
+    showNotif(`No se encontrÃ³ la escritura ${escNorm}`, 'error');
+    return;
+  }
+
+  // normalizar el nÃºmero de escritura en el registro interno
+  reg.escritura = escNorm;
+
+  // detectar documentos asociados
+  const docs = DOCUMENTOS[escNorm] || [];
+
+  // generar borrador siempre antes de enviar al backend real
+  await procesarRegistro(reg);
+
+  // ver si alguno es tipo recibo
+  const hayRecibo = docs.some(d => d.kind === 'recibo');
+
+  if (hayRecibo) {
+    console.log("Enviando a backend (RECIBO REAL)");
+    const ok = await procesarReciboBackendUnico(reg);
+    if (!ok) {
+      reg.estado_ctl = 'pendiente';
+      reg.fecha_proceso = null;
+      actualizarUI();
+      return;
+    }
+  } else {
+    console.log("Procesamiento local (CERTIFICADO)");
+  }
+
+  // estado final
+  reg.estado_ctl = 'enviado';
+  reg.fecha_proceso = new Date().toLocaleString('es-CO');
+
+  try {
+    await updateRegistroOnServer(escNorm, {
+      estado_ctl: reg.estado_ctl,
+      fecha_proceso: reg.fecha_proceso,
+    });
+    const targetTable = askTargetLiqTable('liq_2026');
+    if (targetTable && normalizar(reg.pago) === 'ingresado' && normalizar(reg.notificacion).includes('enviado') && !normalizar(reg.estado_ctl).includes('pend')) {
+      const moved = await moveRegistroATabla(escNorm, targetTable);
+      if (moved) {
+        showNotif(`Escritura ${escNorm} movida a ${targetTable}`, 'success');
+        return;
+      }
+    }
+  } catch (e) {
+    showNotif(`Procesado local, pero no se pudo guardar en el servidor: ${e.message}`, 'error');
+  }
+
+  actualizarUI();
+  showNotif(`Escritura ${escNorm} procesada correctamente`, 'success');
+}
+
+// ================================================================
+// DETALLE / MODAL
+// ================================================================
+function verDetalle(esc) {
+  const reg = REGISTROS.find(r => normalizarEscritura(r.escritura) === normalizarEscritura(esc));
+  if (!reg) return;
+  currentDetailId = esc;
+  document.getElementById('modal-escritura-title').textContent = `Escritura ${reg.escritura}`;
+  document.getElementById('modal-escritura-sub').textContent = `NIR: ${reg.nir||''} - ${reg.correo||''}`;
+
+  const grid = document.getElementById('detail-info-grid');
+  grid.innerHTML = `
+    <div class="detail-item">
+      <div class="detail-key">Escritura</div>
+      <div class="detail-val"><input class="form-input" id="detail-escritura" value="${reg.escritura}"></div>
+    </div>
+    <div class="detail-item">
+      <div class="detail-key">NIR</div>
+      <div class="detail-val"><input class="form-input" id="detail-nir" value="${reg.nir||''}"></div>
+    </div>
+    <div class="detail-item">
+      <div class="detail-key">Correo</div>
+      <div class="detail-val"><input class="form-input" id="detail-correo" type="email" value="${reg.correo||''}"></div>
+    </div>
+    <div class="detail-item">
+      <div class="detail-key">Pago</div>
+      <div class="detail-val"><select class="form-select" id="detail-pago"><option value="pendiente" ${normalizar(reg.pago||'pendiente')==='pendiente'?'selected':''}>Pendiente</option><option value="ingresado" ${normalizar(reg.pago||'pendiente')==='ingresado'?'selected':''}>Ingresado</option></select></div>
+    </div>
+    <div class="detail-item">
+      <div class="detail-key">Estado CTL</div>
+      <div class="detail-val"><select class="form-select" id="detail-estado_ctl"><option value="pendiente" ${normalizar(reg.estado_ctl||'pendiente')==='pendiente'?'selected':''}>Pendiente</option><option value="enviado" ${normalizar(reg.estado_ctl||'pendiente')==='enviado'?'selected':''}>Enviado</option></select></div>
+    </div>
+    <div class="detail-item">
+      <div class="detail-key">Notificación</div>
+      <div class="detail-val"><select class="form-select" id="detail-notificacion"><option value="pendiente" ${normalizar(reg.notificacion||'pendiente')==='pendiente'?'selected':''}>Pendiente</option><option value="enviado" ${normalizar(reg.notificacion||'pendiente')==='enviado'?'selected':''}>Enviado</option></select></div>
+    </div>
+    <div class="detail-item">
+      <div class="detail-key">Gobernación</div>
+      <div class="detail-val"><select class="form-select" id="detail-gobernacion"><option value="">— sin gobernación —</option><option value="cundinamarca" ${normalizar(reg.gobernacion||'')==='cundinamarca'?'selected':''}>Cundinamarca</option><option value="bolivar" ${normalizar(reg.gobernacion||'')==='bolivar'?'selected':''}>Bolívar</option><option value="tolima" ${normalizar(reg.gobernacion||'')==='tolima'?'selected':''}>Tolima</option><option value="boyaca" ${normalizar(reg.gobernacion||'')==='boyaca'?'selected':''}>Boyacá</option><option value="santander" ${normalizar(reg.gobernacion||'')==='santander'?'selected':''}>Santander</option><option value="atlantico" ${normalizar(reg.gobernacion||'')==='atlantico'?'selected':''}>Atlántico</option><option value="antioquia" ${normalizar(reg.gobernacion||'')==='antioquia'?'selected':''}>Antioquia</option><option value="magdalena" ${normalizar(reg.gobernacion||'')==='magdalena'?'selected':''}>Magdalena</option></select></div>
+    </div>    
+    <div class="detail-item">
+      <div class="detail-key">Ruta Documento</div>
+      <div class="detail-val"><input class="form-input" id="detail-ruta_documento" value="${reg.ruta_documento||''}" placeholder="Ruta del documento..."></div>
+    </div>
+    <div class="detail-item">
+      <div class="detail-key">Fecha Proceso</div>
+      <div class="detail-val"><input class="form-input" id="detail-fecha_proceso" value="${reg.fecha_proceso||''}" readonly></div>
+    </div>
+  `;
+
+  const docsEl = document.getElementById('modal-docs-list');
+  const docs = DOCUMENTOS[normalizarEscritura(esc)] || [];
+  docsEl.innerHTML = docs.length ? docs.map(d => `
+    <div class="doc-item">
+      <div class="doc-info">
+        <span class="doc-icon">${d.type==='pdf'?'':'<span class="doc-icon">ðŸ“Ž</span>'}</span>
+        <div><div class="doc-name">${d.name}</div><div class="doc-size">${d.size}</div></div>
+      </div>
+    </div>
+  `).join('') : '<div class="empty-state" style="padding:30px"><div class="empty-icon">­</div><div class="empty-title">Sin documentos</div></div>';
+
+  const draft = BORRADORES[normalizarEscritura(esc)];
+  const emailEl = document.getElementById('modal-email-preview');
+  if (draft) {
+    emailEl.innerHTML = `
+      <div class="email-preview">
+        <div class="email-header-row">
+          <div class="email-field"><span class="email-field-label">Para:</span><span class="email-field-value">${draft.para||reg.correo||''}</span></div>
+          <div class="email-field"><span class="email-field-label">Asunto:</span><span class="email-field-value"><strong>${draft.asunto}</strong></span></div>
+          <div class="email-field"><span class="email-field-label">Tipo:</span><span class="email-field-value">${capFirst(draft.tipo||'')}</span></div>
+        </div>
+        <div class="email-body">${draft.cuerpo}</div>
+        ${draft.adjuntos && draft.adjuntos.length ? `<div style="font-size:11px;color:var(--muted);margin-top:8px;margin-bottom:4px">ADJUNTOS (${draft.adjuntos.length})</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px">${draft.adjuntos.map(a=>`<span class="attach-item"><span class="attach-icon"></span>${a}</span>`).join('')}</div>` : ''}
+      </div>`;
+  } else {
+    emailEl.innerHTML = '<div class="empty-state" style="padding:30px"><div class="empty-icon">âœ‰</div><div class="empty-title">Sin borrador generado</div><div class="empty-sub">Procese el registro para generar el correo</div></div>';
+  }
+
+  document.getElementById('btn-reprocesar').onclick = async () => {
+    const r = REGISTROS.find(r => r.escritura === esc);
+    if (!r) return;
+    await procesarRegistro(r);
+    try {
+      await guardarDetalleActual(esc, { estado_ctl: r.estado_ctl, fecha_proceso: r.fecha_proceso });
+    } catch (e) {
+      console.warn('No se pudo guardar despues de reprocesar:', e);
+    }
+    closeModal('modal-detalle');
+  };
+
+  document.getElementById('btn-save-detail').onclick = async () => {
+    await guardarDetalleActual(esc);
+  };
+
+  document.getElementById('btn-marcar-enviado').onclick = async () => {
+    const r = REGISTROS.find(r => r.escritura === esc);
+    if (!r) return;
+    r.estado_ctl = 'enviado';
+    r.fecha_proceso = new Date().toLocaleString('es-CO');
+    try {
+      await guardarDetalleActual(esc, { estado_ctl: 'enviado', fecha_proceso: r.fecha_proceso });
+    } catch (e) {
+      return;
+    }
+    closeModal('modal-detalle');
+  };
+
+  setModalTab('info', null);
+  openModal('modal-detalle');
+}
+
+function verCorreo(esc) {
+  verDetalle(esc);
+  setTimeout(() => setModalTab('correo', null), 50);
+}
+
+function setModalTab(tab, el) {
+  ['info','documentos','correo'].forEach(t => {
+    const el = document.getElementById('modal-tab-'+t);
+    if(el) el.style.display = t===tab ? '' : 'none';
+  });
+  document.querySelectorAll('#modal-tabs .tab').forEach((t,i) => {
+    const tabs = ['info','documentos','correo'];
+    t.classList.toggle('active', tabs[i]===tab);
+  });
+}
+
+// ================================================================
+// AGREGAR REGISTRO
+// ================================================================
+function openAddModal() {
+  // Limpiar todos los campos del formulario
+  document.getElementById('add-escritura').value = '';
+  document.getElementById('add-correo').value = '';
+  document.getElementById('add-nir').value = '';
+  document.getElementById('add-observaciones').value = '';
+  document.getElementById('add-ruta').value = '';
+  
+  // Reiniciar selects a valores por defecto
+  document.getElementById('add-gob').value = 'cundinamarca';
+  document.getElementById('add-notif').value = 'pendiente';
+  document.getElementById('add-pago').value = 'pendiente';
+  document.getElementById('add-estado').value = 'pendiente';
+  
+  // Abrir modal
+  openModal('modal-add');
+}
+
+async function saveRegistroToServer(reg) {
+  const allowed = ['escritura','nir','correo','notificacion','pago','estado_ctl','gobernacion','devolucion','escritura_str'];
+  const payload = Object.fromEntries(Object.entries(reg).filter(([k]) => allowed.includes(k)));
+  const response = await fetch('/api/liq', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Error al guardar en servidor: ${response.status} ${errorText}`);
+  }
+  const data = await response.json();
+  return Array.isArray(data.inserted) && data.inserted.length ? data.inserted[0] : null;
+}
+
+async function updateRegistroOnServer(esc, payload) {
+  const reg = REGISTROS.find(r => String(r.escritura) === String(esc));
+  if (!reg) throw new Error(`No se encontro registro ${esc}`);
+
+  const allowed = ['escritura','nir','correo','notificacion','pago','estado_ctl','gobernacion','devolucion','escritura_str','ruta_documento'];
+  const body = Object.fromEntries(Object.entries(payload).filter(([k]) => allowed.includes(k)));
+
+  const response = await fetch(`/api/liq/${encodeURIComponent(esc)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Error al actualizar en servidor: ${response.status} ${errorText}`);
+  }
+  const data = await response.json();
+  const updated = Array.isArray(data.updated) && data.updated.length ? data.updated[0] : null;
+  if (updated) {
+    Object.assign(reg, updated);
+  } else {
+    Object.assign(reg, body);
+  }
+  actualizarUI();
+  return reg;
+}
+
+async function guardarDetalleActual(esc, extra = {}) {
+  const reg = REGISTROS.find(r => r.escritura === esc);
+  if (!reg) return;
+
+  const nuevaEscritura = document.getElementById('detail-escritura').value.trim();
+  const escrituraFinal = normalizarEscritura(nuevaEscritura || reg.escritura);
+  if (escrituraFinal !== reg.escritura && REGISTROS.some(r => r.escritura === escrituraFinal)) {
+    showNotif(`Ya existe un registro con escritura ${escrituraFinal}`, 'error');
+    throw new Error('Escritura duplicada');
+  }
+
+  const rutaDocInput = document.getElementById('detail-ruta_documento');
+  const payload = {
+    escritura: escrituraFinal,
+    nir: document.getElementById('detail-nir').value.trim(),
+    correo: document.getElementById('detail-correo').value.trim(),
+    notificacion: normalizar(document.getElementById('detail-notificacion').value || reg.notificacion),
+    pago: normalizar(document.getElementById('detail-pago').value || reg.pago),
+    estado_ctl: normalizar(document.getElementById('detail-estado_ctl').value || reg.estado_ctl),
+    gobernacion: document.getElementById('detail-gobernacion').value || reg.gobernacion || '',
+    ruta_documento: rutaDocInput ? rutaDocInput.value.trim() : (reg.ruta_documento || ''),
+    ...extra,
+  };
+
+  try {
+    const oldEscritura = reg.escritura;
+    const updated = await updateRegistroOnServer(oldEscritura, payload);
+    const override = document.getElementById('detail-mail-type')?.value || '';
+    const newKey = normalizarEscritura(escrituraFinal);
+    const oldKey = normalizarEscritura(oldEscritura);
+    if (override) {
+      if (!BORRADORES[newKey]) BORRADORES[newKey] = {};
+      BORRADORES[newKey].tipo_override = override;
+    } else if (BORRADORES[oldKey] && BORRADORES[oldKey].tipo_override) {
+      delete BORRADORES[oldKey].tipo_override;
+    }
+    if (oldKey !== newKey) {
+      renombrarAsociadosEscritura(oldKey, newKey);
+      if (selectedRows.has(oldEscritura)) {
+        selectedRows.delete(oldEscritura);
+        selectedRows.add(escrituraFinal);
+      }
+    }
+    showNotif(`Registro ${escrituraFinal} actualizado`, 'success');
+    return updated;
+  } catch (e) {
+    showNotif(e.message, 'error');
+    throw e;
+  }
+}
+
+async function guardarNuevoRegistro(procesar = false) {
+  const esc = document.getElementById('add-escritura').value.trim();
+  const correo = document.getElementById('add-correo').value.trim();
+  const nir = document.getElementById('add-nir').value.trim();
+
+  if (!esc || !correo) {
+    showNotif('Escritura y correo son obligatorios', 'error');
+    return;
+  }
+
+  if (REGISTROS.find(r => r.escritura === esc)) {
+    showNotif('Ya existe un registro con esa escritura', 'error');
+    return;
+  }
+
+  const nuevo = {
+    escritura: normalizarEscritura(esc),
+    correo: correo,
+    nir: nir,
+    notificacion: document.getElementById('add-notif').value,
+    pago: document.getElementById('add-pago').value,
+    estado_ctl: document.getElementById('add-estado').value,
+    gobernacion: document.getElementById('add-gob').value,
+    ruta_documento: document.getElementById('add-ruta')?.value.trim() || '',
+    observaciones: document.getElementById('add-observaciones')?.value.trim() || '',
+    fecha_proceso: null,
+  };
+
+  let inserted;
+  try {
+    inserted = await saveRegistroToServer(nuevo);
+    if (!inserted) throw new Error('No se recibiÃ³ confirmaciÃ³n de inserciÃ³n.');
+  } catch (e) {
+    showNotif(e.message, 'error');
+    return;
+  }
+
+  const registroGuardado = { ...nuevo, ...inserted };
+  REGISTROS.push(registroGuardado);
+  closeModal('modal-add');
+  actualizarUI();
+  showNotif(`Registro escritura ${esc} agregado`, 'success');
+
+  if (procesar) {
+    try {
+      const reg = REGISTROS.find(r => r.escritura === registroGuardado.escritura);
+      if (reg) {
+        await procesarRegistro(reg);
+        await guardarDetalleActual(reg.escritura, { estado_ctl: reg.estado_ctl, fecha_proceso: reg.fecha_proceso });
+        showNotif(`Registro ${esc} procesado automaticamente`, 'success');
+      }
+    } catch (e) {
+      showNotif(`Fallo al procesar automaticamente: ${e.message}`, 'error');
+    }
+  }
+
+  ['add-escritura','add-nir','add-correo','add-ruta','add-observaciones'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+}
+
+// ================================================================
+// DOCUMENTOS (PRO): deteccion de tipo de documento por nombre
+// ================================================================
+
+// Normaliza texto para bÃºsquedas (sin acentos, minÃºsculas)
+function normTxt(s) {
+  return normalizar(String(s || ''));
+}
+
+// Detecta "kind" (recibo/certificado/devolucion/otro) por nombre de archivo.
+// Regla: buscamos palabras clave en el nombre completo.
+// Inspirado en tu practica de buscar "tipo" dentro del nombre del PDF. [3](https://onedrive.live.com/?id=664b53c5-a636-4f0f-8d51-d3361f9ccffd&cid=107086e37eda95ca&web=1)
+function detectarKindDocumento(nombreArchivo) {
+  const n = normTxt(nombreArchivo);
+
+  // DevoluciÃ³n
+  if (n.includes('devolucion') || n.includes('saldo') || n.includes('favor')) return 'devolucion'; // coherente con tus flujos de devoluciÃ³n [4](https://outlook.live.com/people/0/sebastian+orjuela)
+
+  // Certificados (CTL / TradiciÃ³n y Libertad)
+  if (
+    n.includes('cert') ||
+    n.includes('certificado') ||
+    n.includes('tradicion') ||
+    n.includes('trad') ||
+    n.includes('libertad') ||
+    n.includes('lib') ||
+    n.includes('ctl')
+  ) return 'certificado'; // coincide con tus muestras (_cert, _trad, _lib) [1](https://onedrive.live.com/?id=664b53c5-a636-4f0f-8d51-d3361f9ccffd&cid=107086e37eda95ca&web=1)
+
+  // Recibos (impuesto/registro/pago)
+  // "gob" y "reg" aparecen en rutas reales tipo "Gob.pdf" y "Reg.pdf" [2](https://onedrive.live.com/personal/107086e37eda95ca/_layouts/15/doc.aspx?resid=ba4dcdc1-fa44-4281-85fa-7551e36d784f&cid=107086e37eda95ca)
+  if (
+    n.includes('recibo') ||
+    n.includes('pago') ||
+    n.includes('boleta') ||
+    n.includes('liquid') || n.includes('liq') ||
+    n.includes('gob') || n.includes('gobern') ||
+    n.includes('reg') || n.includes('registro')
+  ) return 'recibo';
+
+  return 'otro';
+}
+
+// Helpers para consultar documentos asociados
+function docsDeEscritura(esc) {
+  const e = normalizarEscritura(esc);
+  return DOCUMENTOS[e] || [];
+}
+
+function tieneDocKind(esc, kind) {
+  return docsDeEscritura(esc).some(d => d.kind === kind);
+}
+
+function renombrarAsociadosEscritura(oldEsc, newEsc) {
+  const oldKey = normalizarEscritura(oldEsc);
+  const newKey = normalizarEscritura(newEsc);
+  if (oldKey === newKey) return;
+  if (DOCUMENTOS[oldKey]) {
+    DOCUMENTOS[newKey] = DOCUMENTOS[oldKey];
+    delete DOCUMENTOS[oldKey];
+  }
+  if (BORRADORES[oldKey]) {
+    BORRADORES[newKey] = BORRADORES[oldKey];
+    delete BORRADORES[oldKey];
+  }
+}
+function getDocType(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  if (ext==='pdf') return 'pdf';
+  if (ext==='docx') return 'docx';
+  return 'doc';
+}
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/1048576).toFixed(1) + ' MB';
+}
+function asociarDocumento(file) {
+  const name = file.name;
+
+  const match = name.match(/^(\d+)/);
+  if (!match) {
+    showNotif(`"${name}" no comienza con número de escritura - ignorado`, 'error');
+    return null;
+  }
+
+  const esc = match[1];
+
+  if (!DOCUMENTOS[esc]) DOCUMENTOS[esc] = [];
+
+  if (!DOCUMENTOS[esc].find(d => d.name === name)) {
+    DOCUMENTOS[esc].push({
+      name,
+      size: formatSize(file.size),
+      type: getDocType(name),
+      kind: detectarKindDocumento(name),
+      file
+    });
+
+    showNotif(`Documento "${name}" asociado a escritura ${esc}`, 'success');
+  }
+
+  return esc; // âœ… clave
+}
+
+// ðŸ”§ control: para no disparar 10 veces el mismo proceso si suben muchos archivos
+const AUTO_PROCESAR_AL_SUBIR_DOCS = true;
+const _colaAutoProc = new Set();
+
+function handleDocFiles(files) {
+
+  const escrituras = new Set();
+
+  // 1ï¸âƒ£ Asociar documentos y recoger escrituras
+  [...files].forEach(file => {
+    const esc = asociarDocumento(file);
+    if (esc) escrituras.add(esc);
+  });
+
+  actualizarUI();
+
+  // 2ï¸âƒ£ Auto-procesar
+  if (!AUTO_PROCESAR_AL_SUBIR_DOCS) return;
+
+  escrituras.forEach(esc => {
+
+    
+
+    setTimeout(() => {
+      const escNorm = normalizarEscritura(esc); // âœ… SIEMPRE definido aquÃ­
+      const reg = REGISTROS.find(r =>
+        normalizarEscritura(r.escritura) === escNorm
+      );
+
+      if (!reg) {
+        showNotif(`Hay documentos para ${escNorm} pero no existe registro`, 'info');
+        return;
+      }
+
+      if (normalizar(reg.estado_ctl) === 'enviado') return;
+
+      const tieneDocs = DOCUMENTOS[escNorm] && DOCUMENTOS[escNorm].length;
+
+      if (!tieneDocs) return;
+
+      console.log("AUTO-PROCESANDO:", escNorm);
+
+      procesarUno(escNorm);
+
+    }, 400);
+  });
+}
+
+function handleDocDrop(e) {
+  e.preventDefault();
+  document.getElementById('doc-upload-area').classList.remove('drag-over');
+  handleDocFiles(e.dataTransfer.files);
+}
+function quitarDoc(esc, name) {
+  if (!DOCUMENTOS[esc]) return;
+  DOCUMENTOS[esc] = DOCUMENTOS[esc].filter(d=>d.name!==name);
+  if (!DOCUMENTOS[esc].length) delete DOCUMENTOS[esc];
+  actualizarUI();
+}
+
+// ================================================================
+// EXCEL IMPORT
+// ================================================================
+function handleExcelDrop(e) {
+  e.preventDefault();
+  document.getElementById('excel-upload-area').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) handleExcelFile(file);
+}
+
+async function handleExcelFile(file) {
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  
+  if (!['xlsx', 'xls', 'csv'].includes(ext)) {
+    showNotif('Solo se aceptan archivos .xlsx, .xls o .csv', 'error');
+    return;
+  }
+  
+  // Mostrar loading
+  showNotif(`Cargando archivo ${file.name}...`, 'info');
+  
+  // Preparar FormData
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('table', 'liq');  // Por defecto tabla liq
+  
+  try {
+    const response = await fetch('/api/import/excel', {
+      method: 'POST',
+      body: formData
+    });
+    
+    const data = await response.json();
+    
+    if (!response.ok) {
+      showNotif(`Error al importar: ${data.detail || 'Error desconocido'}`, 'error');
+      return;
+    }
+    
+    const result = data.import_result;
+    const mensaje = ` Importación completada: ${result.nuevos} nuevos, ${result.duplicados} duplicados`;
+    showNotif(mensaje, 'success');
+    
+    // Recargar registros desde servidor
+    await cargarRegistrosDelServidor();
+    renderImportPreview();
+    
+  } catch (e) {
+    showNotif(`Error: ${e.message}`, 'error');
+    console.error('Error en importación:', e);
+  }
+}
+
+async function cargarRegistrosDelServidor() {
+  try {
+    const response = await fetch('/api/liq/all?limit=10000');
+    const data = await response.json();
+    if (Array.isArray(data)) {
+      // Normalizar escrituras al cargar desde servidor
+      data.forEach(r => {
+        r.escritura = normalizarEscritura(r.escritura);
+      });
+      REGISTROS = data;
+      await fetchLiqStats();
+      actualizarUI();
+      renderCurrentView();
+    }
+  } catch (e) {
+    console.error('Error al cargar registros del servidor:', e);
+  }
+}
+
+function parseCsv(text) {
+  const lines = text.split('\n').filter(l=>l.trim());
+  const headers = lines[0].split(',').map(h=>normalizar(h));
+  const colMap = {
+    'escritura': 'escritura', 'nir': 'nir', 'correo': 'correo',
+    'pago': 'pago', 'estado_ctl': 'estado_ctl', 'notificacion': 'notificacion',
+    'gobernacion': 'gobernacion', 'ruta_documento': 'ruta_documento'
+  };
+  let importados = 0;
+  for (let i = 1; i < lines.length; i++) {
+    const vals = lines[i].split(',');
+    const row = {};
+    headers.forEach((h,idx) => {
+      const field = colMap[h];
+      if (field) row[field] = normalizar(vals[idx]||'');
+    });
+    if (row.escritura) {
+      row.escritura = normalizarEscritura(row.escritura);
+      if (!REGISTROS.find(r=>r.escritura===row.escritura)) {
+        REGISTROS.push(row);
+        importados++;
+      }
+    }
+  }
+  showNotif(`${importados} registros importados`, 'success');
+  actualizarUI();
+  renderImportPreview();
+}
+
+function renderImportPreview() {
+  const cont = document.getElementById('import-preview');
+  if (!cont) return;
+  if (!REGISTROS.length) { cont.innerHTML=''; return; }
+  cont.innerHTML = `
+    <div style="font-family:'DM Serif Display',serif;font-size:16px;margin-bottom:12px">Vista Previa (${REGISTROS.length} registros cargados)</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Escritura</th><th>NIR</th><th>Correo</th><th>Pago</th><th>Estado CTL</th><th>Notificación</th><th>Gobernación</th></tr></thead>
+        <tbody>${REGISTROS.slice(0,5).map(r=>`
+          <tr>
+            <td class="td-escritura">${r.escritura}</td>
+            <td class="mono">${r.nir||''}</td>
+            <td style="font-size:11px">${r.correo||''}</td>
+            <td>${pagoBadge(r.pago)}</td>
+            <td>${estadoBadge(r.estado_ctl)}</td>
+            <td>${estadoBadge(r.notificacion)}</td>
+            <td>${gobBadge(r.gobernacion)}</td>
+          </tr>`).join('')}
+        ${REGISTROS.length>5?`<tr><td colspan="7" style="text-align:center;padding:8px;color:var(--muted);font-size:11px">... y ${REGISTROS.length-5} más</td></tr>`:''}
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button class="btn btn-primary" onclick="setView('registros',null);actualizarUI()">Ver todos los registros</button>
+      <button class="btn btn-warning" onclick="procesarTodos()">Procesar pendientes</button>
+    </div>`;
+}
+
+// ================================================================
+// EXPORT
+// ================================================================
+function exportarCSV() {
+  const rows = getFiltered();
+  const header = 'escritura,nir,correo,pago,estado_ctl,notificacion,gobernacion,ruta_documento,fecha_proceso';
+  const csv = [header, ...rows.map(r=>[r.escritura,r.nir,r.correo,r.pago,r.estado_ctl,r.notificacion,r.gobernacion,r.ruta_documento,r.fecha_proceso].map(v=>v||'').join(','))].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `REGISTROS_NOTARIA_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  showNotif('Exportación CSV lista', 'success');
+}
+
+// ================================================================
+// NAVIGATION
+// ================================================================
+function setView(name, el) {
+  currentView = name;
+  resetPagination(name);
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(i=>i.classList.remove('active'));
+  const view = document.getElementById('view-'+name);
+  if (view) { view.classList.add('active'); view.classList.add('fade-in'); }
+  if (el) el.classList.add('active');
+  renderCurrentView();
+}
+
+// ================================================================
+// MODALS
+// ================================================================
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if(e.target===m) m.classList.remove('open'); });
+});
+
+// ================================================================
+// NOTIFICATIONS
+// ================================================================
+function showNotif(msg, type='info') {
+  const cont = document.getElementById('notif-container');
+  const n = document.createElement('div');
+  n.className = `notif ${type}`;
+  n.innerHTML = `<span>${type==='success'?'<i class="fa-solid fa-check"></i>':type==='error'?'<i class="fa-solid fa-xmark"></i>':'<i class="fa-solid fa-info-circle"></i>'}</span> ${msg}`;
+  cont.appendChild(n);
+  requestAnimationFrame(() => { requestAnimationFrame(() => n.classList.add('show')); });
+  setTimeout(() => {
+    n.classList.remove('show');
+    setTimeout(()=>n.remove(), 400);
+  }, 3200); 
+}
+
+// ================================================================
+// NOTIFICATIONS
+// ================================================================
+async function descargarCertificados() {
+  openModal('modal-proceso');
+
+  const log = document.getElementById('process-log');
+  const prog = document.getElementById('proceso-progress');
+  const sub = document.getElementById('proceso-sub');
+  const btnOk = document.getElementById('btn-proceso-ok');
+
+  log.innerHTML = '';
+  prog.classList.remove('green');
+  prog.style.width = '5%';
+  sub.textContent = 'Iniciando descarga de certificados en Edge...';
+  btnOk.style.display = 'none';
+
+  // 1) iniciar job
+  const startRes = await fetch('/api/descargas/certificados/start', { method: 'POST' });
+  const startOut = await startRes.json();
+  const jobId = startOut.job_id;
+
+  // 2) poll logs
+  let lastLen = 0;
+  const poll = async () => {
+    try {
+      const res = await fetch(`/api/jobs/${jobId}`);
+      if (!res.ok) {
+        log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-err">[ERROR] HTTP ${res.status} al obtener estado del job</span></div>`;
+        btnOk.style.display = '';
+        return;
+      }
+      const job = await res.json();
+
+      // progreso simple (sin adivinar): avanza mientras estÃ¡ running
+      if (job.status === 'running') {
+        const current = parseInt(prog.style.width || '5', 10);
+        prog.style.width = Math.min(current + 3, 90) + '%';
+        sub.textContent = 'Descargando certificados...';
+      }
+
+      // append logs nuevos
+      const logs = job.logs || [];
+      if (logs.length > lastLen) {
+        for (let i = lastLen; i < logs.length; i++) {
+          const line = logs[i];
+          log.innerHTML += `<div class="log-line">
+            <span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span>
+            <span class="log-info">${escapeHtml(line)}</span>
+          </div>`;
+        }
+        lastLen = logs.length;
+        log.scrollTop = log.scrollHeight;
+      }
+
+      if (job.status === 'done' || job.status === 'completed') {
+        prog.style.width = '100%';
+        prog.classList.add('green');
+        sub.textContent = 'Descarga finalizada';
+        btnOk.style.display = '';
+        showNotif('Descarga de certificados finalizada', 'success');
+        // Refrescar registros desde servidor y actualizar estados en UI
+        try { await cargarRegistrosDelServidor(); } catch (e) { console.warn('No se pudo recargar registros tras descarga:', e); }
+        return;
+      }
+
+      if (job.status === 'error') {
+        prog.style.width = '100%';
+        sub.textContent = 'Proceso finalizó con error (ver log)';
+        btnOk.style.display = '';
+        showNotif('Error en descarga de certificados', 'error');
+        return;
+      }
+
+      // si no es running, done, completed o error, sigue esperando
+      if (job.status === 'queued') {
+        setTimeout(poll, 900);
+        return;
+      }
+
+      // fallback: si el estado es desconocido, muestra error
+      sub.textContent = 'Estado desconocido del proceso';
+      btnOk.style.display = '';
+      setTimeout(poll, 900);
+    } catch(e) {
+      log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-err">[ERROR] Error al consultar estado: ${escapeHtml(e.message)}</span></div>`;
+      btnOk.style.display = '';
+    }
+  };
+
+  poll();
+}
+
+// helper para evitar HTML injection en logs
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+}
+
+async function enviarRecibos() {
+  openModal('modal-proceso');
+
+  const log = document.getElementById('process-log');
+  const prog = document.getElementById('proceso-progress');
+  const sub = document.getElementById('proceso-sub');
+  const btnOk = document.getElementById('btn-proceso-ok');
+
+  log.innerHTML = '';
+  prog.classList.remove('green');
+  prog.style.width = '5%';
+  sub.textContent = 'Iniciando envío de recibos (borradores en Gmail)...';
+  btnOk.style.display = 'none';
+
+  let startRes, startOut;
+  try {
+    startRes = await fetch('/api/envios/recibos/start', { method: 'POST' });
+    if (!startRes.ok) throw new Error("HTTP " + startRes.status);
+    startOut = await startRes.json();
+  } catch (e) {
+    log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-err">[ERROR] No se pudo iniciar el proceso: ${escapeHtml(e.message)}</span></div>`;
+    btnOk.style.display = '';
+    return;
+  }
+
+  const jobId = startOut.job_id;
+  log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-info">[INFO] Job iniciado: ${escapeHtml(jobId)}</span></div>`;
+
+  let lastLen = 0;
+
+  const poll = async () => {
+    try {
+      const res = await fetch(`/api/jobs/${jobId}`);
+      if (!res.ok) {
+        log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-err">[ERROR] HTTP ${res.status} al obtener estado del job</span></div>`;
+        btnOk.style.display = '';
+        return;
+      }
+      const job = await res.json();
+
+      // progreso simple mientras corre
+      if (job.status === 'running') {
+        const current = parseInt((prog.style.width || '5').replace('%',''), 10);
+        prog.style.width = Math.min(current + 3, 90) + '%';
+        sub.textContent = 'Generando borradores de recibos...';
+      }
+
+      // logs nuevos
+      const logs = job.logs || [];
+      if (logs.length > lastLen) {
+        for (let i = lastLen; i < logs.length; i++) {
+          const line = logs[i];
+          log.innerHTML += `<div class="log-line">
+            <span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span>
+            <span class="log-info">${escapeHtml(line)}</span>
+          </div>`;
+        }
+        lastLen = logs.length;
+        log.scrollTop = log.scrollHeight;
+      }
+
+      if (job.status === 'done' || job.status === 'completed') {
+        prog.style.width = '100%';
+        prog.classList.add('green');
+        sub.textContent = 'Envío de recibos finalizado (borradores listos para revisión).';
+        btnOk.style.display = '';
+        showNotif('Borradores de recibos generados', 'success');
+        try { await cargarRegistrosDelServidor(); } catch (e) { console.warn('No se pudo recargar registros tras envíos:', e); }
+        return;
+      }
+
+      if (job.status === 'error') {
+        prog.style.width = '100%';
+        sub.textContent = 'Proceso finalizó con error (ver log).';
+        btnOk.style.display = '';
+        showNotif('Error generando borradores de recibos', 'error');
+        return;
+      }
+
+      // si estÃ¡ queued o running, sigue esperando
+      if (job.status === 'queued' || job.status === 'running') {
+        setTimeout(poll, 900);
+        return;
+      }
+
+      // fallback: estado desconocido
+      sub.textContent = 'Estado desconocido del proceso';
+      btnOk.style.display = '';
+      setTimeout(poll, 900);
+    } catch(e) {
+      log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-err">[ERROR] Error al consultar estado: ${escapeHtml(e.message)}</span></div>`;
+      btnOk.style.display = '';
+    }
+  };
+
+  poll();
+}
+
+async function procesarReciboBackendUnico(reg) {
+  try {
+    const draft = BORRADORES[normalizarEscritura(reg.escritura)] || {};
+    const payload = {
+      escritura: normalizarEscritura(reg.escritura),
+      nir: reg.nir,
+      correo: reg.correo,
+      gobernacion: reg.gobernacion,
+      tipo: 'recibo',
+      documentos: (DOCUMENTOS[normalizarEscritura(reg.escritura)] || []).map(d => d.name),
+      asunto: draft.asunto || '',
+      cuerpo: draft.cuerpo || ''
+    };
+
+    const res = await fetch('/api/envios/recibos/unico/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (!res.ok) {
+      const err = await res.text();
+      throw new Error(`Error HTTP ${res.status}: ${err}`);
+    }
+
+    const data = await res.json();
+    const jobId = data.job_id;
+    console.log("Job backend:", jobId);
+    return true;
+
+  } catch (e) {
+    console.error("Error backend:", e);
+    showNotif('Error enviando a backend', 'error');
+    return false;
+  }
+}
+
+// ================================================================
+// ENVIAR / DESCARGA CERTIFICADOS y acciones por selección
+// ================================================================
+async function enviarCertificados() {
+  openModal('modal-proceso');
+  const log = document.getElementById('process-log');
+  const prog = document.getElementById('proceso-progress');
+  const sub = document.getElementById('proceso-sub');
+  const btnOk = document.getElementById('btn-proceso-ok');
+
+  log.innerHTML = '';
+  prog.classList.remove('green');
+  prog.style.width = '5%';
+  sub.textContent = 'Iniciando envío/descarga de certificados...';
+  btnOk.style.display = 'none';
+
+  let startRes;
+  try {
+    startRes = await fetch('/api/envios/certificados/start', { method: 'POST' });
+    if (!startRes.ok) throw new Error('HTTP ' + startRes.status);
+    const startOut = await startRes.json();
+    const jobId = startOut.job_id;
+    log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-info">[INFO] Job iniciado: ${escapeHtml(jobId)}</span></div>`;
+
+    let lastLen = 0;
+    const poll = async () => {
+      const res = await fetch(`/api/jobs/${jobId}`);
+      if (!res.ok) { log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-err">[ERROR] HTTP ${res.status}</span></div>`; btnOk.style.display=''; return; }
+      const job = await res.json();
+      if (job.status === 'running') { const current = parseInt((prog.style.width||'5').replace('%',''),10); prog.style.width = Math.min(current+4,90)+'%'; sub.textContent='Procesando certificados...'; }
+      const logs = job.logs||[];
+      if (logs.length > lastLen) { for (let i=lastLen;i<logs.length;i++) { log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-info">${escapeHtml(logs[i])}</span></div>`; } lastLen = logs.length; log.scrollTop = log.scrollHeight; }
+      if (job.status === 'done' || job.status === 'completed') { prog.style.width='100%'; prog.classList.add('green'); sub.textContent='Certificados procesados'; btnOk.style.display=''; showNotif('Certificados procesados', 'success'); try{ await cargarRegistrosDelServidor(); }catch(e){console.warn(e);} return; }
+      if (job.status === 'error') { prog.style.width='100%'; sub.textContent='Proceso con error'; btnOk.style.display=''; showNotif('Error procesando certificados', 'error'); return; }
+      setTimeout(poll, 900);
+    };
+    poll();
+  } catch (e) {
+    log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-err">[ERROR] ${escapeHtml(e.message)}</span></div>`;
+    btnOk.style.display = '';
+  }
+}
+
+async function enviarRecibosSeleccionados() {
+  const sel = [...selectedRows];
+  if (!sel.length) { showNotif('Seleccione al menos un registro', 'info'); return; }
+  openModal('modal-proceso');
+  const log = document.getElementById('process-log'); log.innerHTML=''; const prog = document.getElementById('proceso-progress'); prog.style.width='5%';
+  let ok = 0;
+  for (let i=0;i<sel.length;i++) {
+    const esc = sel[i];
+    const reg = REGISTROS.find(r => normalizarEscritura(r.escritura) === normalizarEscritura(esc));
+    if (!reg) { log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-err">No existe ${esc}</span></div>`; continue; }
+    if (!tieneDocKind(normalizarEscritura(esc), 'recibo')) { log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-info">No es recibo: ${esc}</span></div>`; continue; }
+    const okSingle = await procesarReciboBackendUnico(reg);
+    if (okSingle) {
+      reg.estado_ctl = 'enviado'; reg.fecha_proceso = new Date().toLocaleString('es-CO');
+      try { await updateRegistroOnServer(normalizarEscritura(esc), { estado_ctl: reg.estado_ctl, fecha_proceso: reg.fecha_proceso }); } catch(e) { console.warn('No se pudo actualizar servidor:', e); }
+      ok++; log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-ok">Enviado recibo: ${esc}</span></div>`;
+    } else {
+      log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-err">Fallo envi­o: ${esc}</span></div>`;
+    }
+    prog.style.width = Math.round(((i+1)/sel.length)*100) + '%';
+  }
+  showNotif(`${ok} recibos enviados`, 'success'); actualizarUI(); document.getElementById('btn-proceso-ok').style.display='';
+}
+
+async function enviarCertificadosSeleccionados() {
+  const sel = [...selectedRows];
+  if (!sel.length) { showNotif('Seleccione al menos un registro', 'info'); return; }
+  openModal('modal-proceso');
+  const log = document.getElementById('process-log'); log.innerHTML=''; const prog = document.getElementById('proceso-progress'); prog.style.width='5%';
+  let ok = 0;
+  for (let i=0;i<sel.length;i++) {
+    const esc = sel[i];
+    const reg = REGISTROS.find(r => normalizarEscritura(r.escritura) === normalizarEscritura(esc));
+    if (!reg) { log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-err">No existe ${esc}</span></div>`; continue; }
+    // enviar certificado (backend)
+    const okSingle = await enviarCertificadoBackendUnico(reg);
+    if (okSingle) {
+      reg.estado_ctl = 'enviado'; reg.fecha_proceso = new Date().toLocaleString('es-CO');
+      try { await updateRegistroOnServer(normalizarEscritura(esc), { estado_ctl: reg.estado_ctl, fecha_proceso: reg.fecha_proceso }); } catch(e) { console.warn('No se pudo actualizar servidor:', e); }
+      ok++; log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-ok">Certificado procesado: ${esc}</span></div>`;
+    } else {
+      log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-err">Fallo certificado: ${esc}</span></div>`;
+    }
+    prog.style.width = Math.round(((i+1)/sel.length)*100) + '%';
+  }
+  showNotif(`${ok} certificados procesados`, 'success'); actualizarUI(); document.getElementById('btn-proceso-ok').style.display='';
+}
+
+async function enviarCertificadoBackendUnico(reg) {
+  try {
+    const payload = {
+      escritura: normalizarEscritura(reg.escritura),
+      nir: reg.nir,
+      correo: reg.correo,
+      gobernacion: reg.gobernacion,
+      tipo: 'certificado',
+      documentos: (DOCUMENTOS[normalizarEscritura(reg.escritura)] || []).map(d => d.name)
+    };
+    const res = await fetch('/api/envios/certificados/unico/start', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    });
+    if (!res.ok) { const err = await res.text(); throw new Error(`HTTP ${res.status}: ${err}`); }
+    const data = await res.json(); console.log('Job certificado:', data.job_id);
+    return true;
+  } catch (e) {
+    console.error('Error certificado backend:', e);
+    showNotif('Error enviando certificado: ' + e.message, 'error');
+    return false;
+  }
+}
+// ================================================================
+// INIT
+// ================================================================
+// Primero intentamos cargar datos desde el backend (si existe)
+async function fetchServerData() {
+  try {
+    await fetchLiqStats();
+
+    // cargar todos los registros y poblar REGISTROS
+    const allRes = await fetch('/api/liq/all?limit=10000');
+    if (allRes.ok) {
+      const rows = await allRes.json();
+      if (Array.isArray(rows) && rows.length > 0) {
+        // normalizar claves: supabase devuelve snake_case o columnas tal cual
+        REGISTROS = rows.map(r => ({
+          escritura: r.escritura || r.escritura_str || r.escritura_str || r.escritura || r.escritura_str || r.escritura || r.escritura,
+          nir: r.nir || r.nir || '',
+          correo: r.correo || r.email || r.correo || '',
+          pago: r.pago || '',
+          estado_ctl: r.estado_ctl || r.estado || r.estado_ctl || '',
+          notificacion: r.notificacion || '',
+          gobernacion: r.gobernacion || r.governacion || '',
+          ruta_documento: r.ruta_documento || r.ruta || '',
+          fecha_proceso: r.fecha_proceso || r.updated_at || null
+        }));
+      } else {
+        // Si el backend no tiene filas, cargar datos de muestra localmente para UX
+        console.info('No hay filas en la tabla liq; cargando datos de muestra local');
+        cargarDatosMuestra();
+        return;
+      }
+    }
+
+    // finally update UI
+    actualizarUI();
+    renderCurrentView();
+  } catch (e) {
+    console.warn('No se pudo obtener datos del servidor:', e.message);
+    // fallback: UI se actualizarÃ¡ con lo que haya en memoria
+    actualizarUI();
+  }
+}
+
+fetchServerData();
+</script>
+</body>
+</html>
+
+
