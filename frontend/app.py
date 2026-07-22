@@ -64,6 +64,7 @@ except ImportError:
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(APP_DIR, "static")
+HTML_FILE = os.path.join(APP_DIR, "notaria_app.html")
 SQL_SCHEMA_FILE = Path(APP_DIR, "supabase_schema_from_excel.sql")
 
 app = FastAPI()
@@ -210,9 +211,9 @@ def _run_script_job(job_id: str, script_name: str, args: list = None):
 
 @app.get("/", response_class=HTMLResponse)
 def home():
-    # Carga tu UI
-    html_path = os.path.join(STATIC_DIR, "notaria_app.html")
-    with open(html_path, "r", encoding="utf-8") as f:
+    if not os.path.exists(HTML_FILE):
+        raise HTTPException(status_code=404, detail="No se encontró la interfaz principal")
+    with open(HTML_FILE, "r", encoding="utf-8") as f:
         return f.read()
 
 @app.post("/api/descargas/certificados/start")
