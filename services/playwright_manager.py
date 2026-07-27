@@ -1,10 +1,11 @@
 from playwright.sync_api import sync_playwright
 from database import settings
-
+print(f"Using Edge user data directory: {settings.EDGE_USER_DATA}")
 class PlaywrightManager:
 
     def __init__(self):
         self.playwright = sync_playwright().start()
+        print("CONTEXTO CREADO")
 
         args = []
 

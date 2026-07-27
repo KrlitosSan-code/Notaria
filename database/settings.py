@@ -28,6 +28,6 @@ def _resolve_edge_settings():
 EDGE_USER_DATA, EDGE_PROFILE = _resolve_edge_settings()
 EDGE_USER_DATA.mkdir(parents=True, exist_ok=True)
 
-DOWNLOADS_DIR = Path(os.getenv("DOWNLOADS_DIR", r"C:\\Users\\EQUIPO 25\\Desktop\\Beneficencia\\certificados"))
-DOWNLOADS_RECIBOS = Path(os.getenv("DOWNLOADS_RECIBOS", r"C:\\Users\\EQUIPO 25\\Desktop\\Beneficencia\\recibos"))
+DOWNLOADS_DIR = Path(os.getenv("DOWNLOADS_DIR", r"C:\descargas\certificados"))
+DOWNLOADS_RECIBOS = Path(os.getenv("DOWNLOADS_RECIBOS", r"C:\descargas\recibos"))
 DOWNLOADS_DIR.mkdir(parents=True, exist_ok=True)

@@ -46,7 +46,7 @@ class DescargasRepository:
 
     def marcar_enviado(
         self,
-        descarga_id
+        escritura
     ):
 
         return (
@@ -55,7 +55,7 @@ class DescargasRepository:
             .update({
                 "enviado": True
             })
-            .eq("id", descarga_id)
+            .eq("escritura", escritura)
             .execute()
         )
         

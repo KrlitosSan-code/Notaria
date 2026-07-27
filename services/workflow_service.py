@@ -32,8 +32,10 @@ from templates.email_templates import (
     asunto_recibo,
     cargar_cuerpo_recibo
 )
-class WorkflowService:
 
+
+class WorkflowService:
+   
     def __init__(
         self,
         gmail_service=None,
@@ -62,177 +64,160 @@ class WorkflowService:
     def ejecutar_certificados(self):        
 
         pendientes = self.certificados.obtener_pendientes()
+        page = self.supernotariado.abrir_certificados()   
 
-        print(
-            f"Pendientes: {len(pendientes)}"
-        )     
-
-        page = self.supernotariado.abrir_certificados()        
-
-        for row in pendientes:
-
-            escritura = row["escritura"]
-
-            try:
-
-                self.logs.registrar(
-                    escritura=escritura,
-                    proceso="CERTIFICADO",
-                    estado="INICIO",
-                    mensaje="Inicia proceso"
-                )
+        print("PAGINAS:", len(self.browser.context.pages))
+        try:
+            for row in pendientes:
+                escritura = row["escritura"]
+                try:
                     
-                archivos = self.supernotariado.descargar_certificados(
-                    page=page,
-                    escritura=escritura,
-                    nir=str(row["nir"]),
-                    )
-                    
-                if archivos:
-                    self.certificados.marcar_procesando(escritura)
-
                     self.logs.registrar(
                         escritura=escritura,
-                        proceso="CERTIFICADO",
-                        estado="PROCESANDO",
-                        mensaje="Procesando certificado"
-                    )                    
-
-                    self.logs.registrar(
-                        escritura=escritura,
-                        proceso="CERTIFICADO",
-                        estado="FINALIZADO",
-                        mensaje=f"{len(archivos)} archivo(s) procesado(s)"
+                        proceso="certificado",
+                        estado="inicio",
+                        mensaje="Inicia proceso"
                     )
                         
-                else:
+                    archivos = self.supernotariado.descargar_certificados(
+                        page=page,
+                        escritura=escritura,
+                        nir=str(row["nir"]),
+                        )
+                        
+                    if archivos:
+                        self.certificados.marcar_procesando(escritura)
+
                         self.logs.registrar(
                             escritura=escritura,
-                            proceso="CERTIFICADO",
-                            estado="SIN_ARCHIVOS",
-                            mensaje="No se generaron archivos para este certificado"
-                        )                 
+                            proceso="certificado",
+                            estado="procesando",
+                            mensaje="Procesando certificado"
+                        )                    
 
-            except Exception as e:
+                        self.logs.registrar(
+                            escritura=escritura,
+                            proceso="certificado",
+                            estado="finzalizado",
+                            mensaje=f"{len(archivos)} archivo(s) procesado(s)"
+                        )
+                            
+                    else:
+                            self.logs.registrar(
+                                escritura=escritura,
+                                proceso="certificado",
+                                estado="sin_archivos",
+                                mensaje="No se generaron archivos para este certificado"
+                            )                      
 
-                self.certificados.marcar_error(
-                    escritura
-                )
-                try:
-                    page.keyboard.press("Escape")
-                except:
-                    pass
+                except Exception as e:
 
-                self.logs.registrar(
-                    escritura=escritura,
-                    proceso="CERTIFICADO",
-                    estado="ERROR",
-                    mensaje=str(e)
-                )
+                    self.certificados.marcar_error(
+                        escritura
+                    )
+                    try:
+                        page.keyboard.press("Escape")
+                    except:
+                        pass
 
-                print(
-                    f"ERROR {escritura} -> {e}"
-                )
+                    self.logs.registrar(
+                        escritura=escritura,
+                        proceso="certificado",
+                        estado="error",
+                        mensaje=str(e)
+                    )
+                    print(f"ERROR {escritura} -> {e}")             
+                    print("PAGINAS:", len(self.browser.context.pages))
 
-        self.browser.close()   
-
+        finally:
+            self.browser.close()   
+        
     def ejecutar_recibos(self):
         pendientes = self.recibos.pendientes()
 
         print(f"recibos pendientes: {len(pendientes)}")
+        try:
+            for row in pendientes:
+                escritura = row['escritura']
+                nir = row['nir']
+                try:
+                    archivos = self.recibos.buscar_archivos_recibo(escritura)
+                    if not archivos:
+                        self.logs.registrar(
+                            escritura=escritura,
+                            proceso="recibo",
+                            estado="error",
+                            mensaje="No se encontraron recibos"
+                        )
+                        continue                
+                                
 
-        for row in pendientes:
-            escritura = row['escritura']
-            nir = row['nir']
-            try:
-                self.logs.registrar(
-                    escritura=escritura,
-                    proceso="RECIBO",
-                    estado="INICIO",
-                    mensaje="Inicia proceso"
-                )          
-
-                archivos = self.recibos.buscar_archivos_recibo(escritura)
-                if not archivos:
+                    self.gmail.crear_borrador(
+                        correo=row['correo'],
+                        asunto=asunto_recibo(escritura, nir),
+                        cuerpo=cargar_cuerpo_recibo(escritura),
+                        adjuntos=archivos
+                    )
+                    print(f"Correo enviado: {escritura}")
+                    self.recibos.marcar_enviado(escritura)
+                    
+                except Exception as e:
                     self.logs.registrar(
                         escritura=escritura,
-                        proceso="RECIBO",
-                        estado="ERROR",
-                        mensaje="No se encontraron recibos"
+                        proceso="recibo",
+                        estado="error",
+                        mensaje=str(e)
                     )
-                    continue                
+                    print(f"ERROR {row['escritura']} -> {e}")
+                print('Envio de recibos finalizado')
+        finally:
+            self.browser.close()
 
-                self.gmail.crear_borrador(
-                    correo=row['correo'],
-                    asunto=asunto_recibo(escritura, nir),
-                    cuerpo=cargar_cuerpo_recibo(escritura),
-                    adjuntos=archivos
-                )
-                print(f"Correo enviado: {escritura}")
-                self.recibos.marcar_enviado(escritura)
-                self.logs.registrar(
-                    escritura=escritura,
-                    proceso="RECIBO",
-                    estado="FINALIZADO",
-                    mensaje=f"Recibo Enviado con {len(archivos)} archivo(s) adjunto(s)"
-                )
-
-            except Exception as e:
-                self.recibos.marcar_error(escritura)
-                self.logs.registrar(
-                    escritura=escritura,
-                    proceso="RECIBO",
-                    estado="ERROR",
-                    mensaje=str(e)
-                )
-                print(f"ERROR {row['escritura']} -> {e}")
-    
     def ejecutar_envio_certificados(self):
         pendientes = self.certificados.obtener_procesando()
         
         print(f"Pendientes de envio: {len(pendientes)}")     
-    
-        for row in pendientes:
-            escritura = row["escritura"]
-            
-            try:               
-                archivos = self.certificados.buscar_archivos_certificado(escritura)
-                if not archivos:
+        try:
+            for row in pendientes:
+                escritura = row["escritura"]
+                
+                try:               
+                    archivos = self.certificados.buscar_archivos_certificado(escritura)
+                    if not archivos:
+                        self.logs.registrar(
+                            escritura=escritura,
+                            proceso="envio_certificado",
+                            estado="error",
+                            mensaje="No hay archivos"
+                        )
+                        continue                
+                    print(f"Intentando crear borrador para {escritura}")
+                    print(f"Correo: {row['correo']}")
+                    print(f"Asunto: {asunto_certificado(escritura)}")
+                    print(f"Adjuntos: {len(archivos)}")
+                    self.gmail.crear_borrador(
+                        correo=row["correo"],
+                        asunto=asunto_certificado(escritura),
+                        cuerpo=cargar_cuerpo_certificado(escritura),
+                        adjuntos=archivos
+                    )                
+                    print("Borrador Creado")     
+                    
+                    self.certificados.marcar_enviado(escritura)
+                    
+                except Exception as e:
                     self.logs.registrar(
                         escritura=escritura,
-                        proceso="Envio_Certificado",
-                        estado="ERROR",
-                        mensaje="No hay archivos"
+                        proceso="envio_certificado",
+                        estado="error",
+                        mensaje=str(e)
                     )
-                    continue                
-                print(f"Intentando crear borrador para {escritura}")
-                print(f"Correo: {row['correo']}")
-                print(f"Asunto: {asunto_certificado(escritura)}")
-                print(f"Adjuntos: {len(archivos)}")
-                self.gmail.crear_borrador(
-                    correo=row["correo"],
-                    asunto=asunto_certificado(escritura),
-                    cuerpo=cargar_cuerpo_certificado(escritura),
-                    adjuntos=archivos
-                )
-                print("Borrador Creado")
-                for archivo in archivos:
-                    print(f"{archivo}")
-                    self.descargas.marcar_enviado(
-                        escritura
-                )
-                self.certificados.marcar_enviado(escritura)
-                
-            except Exception as e:
-                self.logs.registrar(
-                    escritura=escritura,
-                    proceso="ENVIO_CERTIFICADO",
-                    estado="ERROR",
-                    mensaje=str(e)
-                )
-                print(f"Error envio {escritura} ->{e}")
-        print("ENVIO CERTIFICADOS EJECUTADO")
-    
+                    print(f"Error envio {escritura} ->{e}")
+            print("ENVIO CERTIFICADOS EJECUTADO")
+
+        finally:
+            self.browser.close()
+            
     def run_workflow(mode: str = "certificados"):
 
         print(f"MODE: {mode}")

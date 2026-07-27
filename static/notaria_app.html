@@ -826,17 +826,20 @@ function normalizar(str) {
   str = str.replace(/^(\d+)\.0$/, '$1');
   return str;
 }
+
 function normalizarEscritura(val) {
   if (val === null || val === undefined) return '';
   val = String(val).trim();
   val = val.replace(/\.0$/, '');
   return val;
 }
+
 function capFirst(text) {
   if (text === null || text === undefined) return '';
   text = String(text);
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
 function getFiltered() {
   const qEl = document.getElementById('search-input') || { value: '' };
   const q = String(qEl.value || '').trim().toLowerCase();
@@ -863,11 +866,16 @@ function getFiltered() {
   rows.sort(compareRows);
   return rows;
 }
+
 function getFilteredPendientes() {
   const qEl = document.getElementById('search-pendientes') || { value: '' };
   const q = String(qEl.value || '').trim().toLowerCase();
   const fG = (document.getElementById('filter-pend-gob') || {value:''}).value;
-  let rows = REGISTROS.filter(r => normalizar(r.notificacion) === 'enviado');
+  let rows = REGISTROS.filter(r => {
+    const notificacion = normalizar(r.notificacion);
+    const pago = normalizar(r.pago);
+    return notificacion !== 'enviado' || pago !== 'ingresado';
+  });
   if (q) {
     const qNorm = q.normalize('NFD').replace(/[ - ]/g, '');
     rows = rows.filter(r => {
@@ -881,11 +889,17 @@ function getFilteredPendientes() {
   rows.sort(compareRows);
   return rows;
 }
+
 function getFilteredProcesados() {
   const qEl = document.getElementById('search-procesados') || { value: '' };
   const q = String(qEl.value || '').trim().toLowerCase();
   const fG = (document.getElementById('filter-proc-gob') || {value:''}).value;
-  let rows = REGISTROS.filter(r => normalizar(r.notificacion) === 'enviado' && normalizar(r.pago) === 'ingresado');
+  let rows = REGISTROS.filter(r => {
+    const pago = normalizar(r.pago);
+    const notificacion = normalizar(r.notificacion);
+    const estado_ctl = normalizar(r.estado_ctl);
+    return notificacion === 'enviado' && pago === 'ingresado' && estado_ctl !== 'procesando';
+  });
   if (q) {
     const qNorm = q.normalize('NFD').replace(/[ - ]/g, '');
     rows = rows.filter(r => {
@@ -899,6 +913,7 @@ function getFilteredProcesados() {
   rows.sort(compareRows);
   return rows;
 }
+
 const PLANTILLAS_RECIBO = {
   cundinamarca: {
     asunto: (e, n) => `Escritura ${e} NIR ${n} - Recibo Gobernación de Cundinamarca`,
@@ -1149,13 +1164,13 @@ function generarCorreoRecibo(reg) {
   const cuerpo = plantilla.cuerpo(reg.escritura, reg.nir);
   return { asunto, cuerpo, tipo: 'recibo', gob };
 }
-
-
 // ================================================================
 function filtrarPendientes(registros) {
   return registros.filter(r => {
+    const estadoCtl = normalizar(r.estado_ctl);
+    const pago = normalizar(r.pago);
     const notificacion = normalizar(r.notificacion);
-    return notificacion === 'enviado';
+    return notificacion === 'enviado' || (estadoCtl === 'enviado' && pago === 'ingresado');
   });
 }
 
@@ -1269,13 +1284,79 @@ async function procesarSeleccionados() {
   showNotif(`${pendientes.length} registros procesados`, 'success');
 }
 
+async function cargarDashboard(){
+  const res = await fetch('/api/dashboard/status');
+  const data = await res.json();
+  // Actualizar las estadísticas del dashboard con los datos obtenidos
+
+  document.getElementById(
+    'status-total'
+  ).textContent = data.total_registros;
+  document.getElementById(
+    'status-pendientes'
+  ).textContent = data.pendientes_certificados;
+  document.getElementById(
+    'status-procesando'
+  ).textContent = data.procesando;
+  document.getElementById(
+    'status-recibos-pendientes'
+  ).textContent = data.recibos_pendientes;
+  document.getElementById(
+    'status-recibos-enviados'
+  ).textContent = data.recibos_enviados;
+  document.getElementById(
+    'status-certificados-enviados'
+  ).textContent = data.certificados_enviados;
+  document.getElementById(
+    'status-errores'
+  ).textContent = data.errores;
+}
+
+async function cargarDashboardStatus() {
+  try {
+    const response = await fetch(
+      '/api/dashboard/status'
+    );
+    const data = await response.json();
+
+    document.getElementById('stat-total').textContent 
+    = data.total_registros || 0;
+    document.getElementById('stat-pend').textContent 
+    = data.pendientes_certificados || 0;
+    document.getElementById('stat-proc').textContent 
+    = data.procesando || 0;
+    document.getElementById('stat-docs').textContent 
+    = (data.recibos_pendientes || 0) + 
+      (data.certificados_pendientes || 0);
+    document.getElementById('stat-pct').textContent =
+      ` ${Math.round(  
+      ((data.recibos_enviados || 0) / 
+      Math.max(data.total_registros || 1, 1)) * 100
+      )}%`;
+    document.getElementById('stat-ratio').textContent = 
+      `${data.recibos_enviados || 0} / ${data.total_registros || 0}`;
+    document.getElementById('stat-errores').textContent 
+    = data.errores || 0;
+  } catch (error) {
+    console.error('Error al cargar el estado del dashboard:', error);
+  }
+}
 // ================================================================
 // RENDER UI
 // ================================================================
 function actualizarUI() {
   const total = REGISTROS.length;
-  const pendientes = filtrarPendientes(REGISTROS).length;
-  const procesados = REGISTROS.filter(r => normalizar(r.notificacion) === 'enviado' && normalizar(r.pago) === 'ingresado').length;
+  const pendientes = REGISTROS.filter(r => {
+    const notificacion = normalizar(r.notificacion);
+    const pago = normalizar(r.pago);
+    return notificacion !== 'enviado' || pago !== 'ingresado';
+  }).length;
+  const procesados = REGISTROS.filter(r => {
+    const pago = normalizar(r.pago);
+    const notificacion = normalizar(r.notificacion);
+    const estado_ctl = normalizar(r.estado_ctl);
+    return notificacion === 'enviado' && pago === 'ingresado' && estado_ctl !== 'procesando';
+  }).length;
   const docs = Object.values(DOCUMENTOS).flat().length;
   const drafts = Object.keys(BORRADORES).length;
   const pct = total ? Math.round((procesados/total)*1000) : 0;
@@ -1368,6 +1449,7 @@ function pagoBadge(pago) {
   if (p === 'pendiente') return `<span class="badge badge-pendiente">Pendiente</span>`;
   return `<span class="badge">${capFirst(pago||'—')}</span>`;
 }
+
 function gobBadge(gobernacion) {
   const g = normalizar(gobernacion);
   if (!g) return `<span class="badge">—</span>`;
@@ -1381,7 +1463,8 @@ function renderTable() {
   const label = document.getElementById('table-count-label');
   if (label) label.textContent = `${rows.length} registro${rows.length !== 1 ? 's' : ''}`;
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="11"><div class="empty-state"><div class="empty-icon"></div><div class="empty-title">Sin registros</div><div class="empty-sub">Ajuste los filtros o importe un archivo Excel</div></div></td></tr>';
+    const message = REGISTROS.length ? 'No hay coincidencias con los filtros actuales.' : 'No hay registros cargados todavía. Importe un archivo Excel o agregue un registro manualmente.';
+    tbody.innerHTML = `<tr><td colspan="11"><div class="empty-state"><div class="empty-icon"></div><div class="empty-title">Sin registros</div><div class="empty-sub">${message}</div></div></td></tr>`;
     const pageBar = document.getElementById('pagination-registros');
     if (pageBar) pageBar.innerHTML = '';
     return;
@@ -1413,6 +1496,7 @@ function renderTable() {
   }).join('');
   renderPagination('registros', rows.length);
 }
+
 function renderDashTable() {
   const tbody = document.getElementById('dash-table-body');
   if (!tbody) return;
@@ -1571,10 +1655,17 @@ function renderConsolidado() {
   const liq2025 = TABLE_COUNTS.liq_2025 || 0;
   const liq2026 = TABLE_COUNTS.liq_2026 || 0;
   const total = liq2025 + liq2026;
+  const procesados = REGISTROS.filter(r => {
+    const pago = normalizar(r.pago);
+    const notificacion = normalizar(r.notificacion);
+    const estado_ctl = normalizar(r.estado_ctl);
+    return notificacion === 'enviado' && pago === 'ingresado' && estado_ctl !== 'procesando';
+  }).length;
   body.innerHTML = `
     <tr><td>liq</td><td>${liq}</td><td><button class="btn btn-ghost btn-sm" onclick="setView('registros', this)">Ver</button></td></tr>
     <tr><td>liq_2025</td><td>${liq2025}</td><td><button class="btn btn-ghost btn-sm" onclick="setView('liq2025', this)">Ver</button></td></tr>
     <tr><td>liq_2026</td><td>${liq2026}</td><td><button class="btn btn-ghost btn-sm" onclick="setView('liq2026', this)">Ver</button></td></tr>
+    <tr><td colspan="3" style="font-weight:600;color:var(--accent)">Procesados según regla: ${procesados}</td></tr>
   `;
   const tableLiqEl = document.getElementById('stat-table-liq'); if (tableLiqEl) tableLiqEl.textContent = liq;
   const tableLiq25El = document.getElementById('stat-table-liq2025'); if (tableLiq25El) tableLiq25El.textContent = liq2025;
@@ -2374,19 +2465,24 @@ async function handleExcelFile(file) {
 async function cargarRegistrosDelServidor() {
   try {
     const response = await fetch('/api/liq/all?limit=10000');
-    const data = await response.json();
-    if (Array.isArray(data)) {
-      // Normalizar escrituras al cargar desde servidor
-      data.forEach(r => {
-        r.escritura = normalizarEscritura(r.escritura);
-      });
-      REGISTROS = data;
-      await fetchLiqStats();
-      actualizarUI();
-      renderCurrentView();
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
     }
+    const data = await response.json();
+    const rows = Array.isArray(data) ? data : [];
+    rows.forEach(r => {
+      r.escritura = normalizarEscritura(r.escritura);
+    });
+    REGISTROS = rows;
+    await fetchLiqStats();
+    actualizarUI();
+    renderCurrentView();
   } catch (e) {
-    console.error('Error al cargar registros del servidor:', e);
+    console.warn('No se pudieron cargar registros desde el servidor:', e.message);
+    REGISTROS = [];
+    actualizarUI();
+    renderCurrentView();
+    showNotif('No hay registros disponibles todavía. Importe un archivo Excel para comenzar.', 'info');
   }
 }
 
@@ -2865,41 +2961,55 @@ async function fetchServerData() {
   try {
     await fetchLiqStats();
 
-    // cargar todos los registros y poblar REGISTROS
-    const allRes = await fetch('/api/liq/all?limit=10000');
-    if (allRes.ok) {
-      const rows = await allRes.json();
-      if (Array.isArray(rows) && rows.length > 0) {
-        // normalizar claves: supabase devuelve snake_case o columnas tal cual
-        REGISTROS = rows.map(r => ({
-          escritura: r.escritura || r.escritura_str || r.escritura_str || r.escritura || r.escritura_str || r.escritura || r.escritura,
-          nir: r.nir || r.nir || '',
-          correo: r.correo || r.email || r.correo || '',
-          pago: r.pago || '',
-          estado_ctl: r.estado_ctl || r.estado || r.estado_ctl || '',
-          notificacion: r.notificacion || '',
-          gobernacion: r.gobernacion || r.governacion || '',
-          ruta_documento: r.ruta_documento || r.ruta || '',
-          fecha_proceso: r.fecha_proceso || r.updated_at || null
-        }));
-      } else {
-        // Si el backend no tiene filas, cargar datos de muestra localmente para UX
-        console.info('No hay filas en la tabla liq; cargando datos de muestra local');
-        cargarDatosMuestra();
-        return;
+    const tables = ['liq', 'liq_2025', 'liq_2026'];
+    const collected = [];
+
+    for (const tableName of tables) {
+      try {
+        const res = await fetch(`/api/liq/table/${encodeURIComponent(tableName)}?limit=1000&page=1&sort_by=updated_at&desc=true`);
+        if (!res.ok) continue;
+        const rows = await res.json();
+        if (Array.isArray(rows)) {
+          rows.forEach(r => {
+            const normalized = {
+              escritura: r.escritura || r.escritura_str || '',
+              nir: r.nir || '',
+              correo: r.correo || r.email || '',
+              pago: r.pago || '',
+              estado_ctl: r.estado_ctl || r.estado || '',
+              notificacion: r.notificacion || '',
+              gobernacion: r.gobernacion || r.governacion || '',
+              ruta_documento: r.ruta_documento || r.ruta || '',
+              fecha_proceso: r.fecha_proceso || r.updated_at || null,
+              tabla_origen: tableName
+            };
+            if (normalized.escritura && !collected.some(item => normalizarEscritura(item.escritura) === normalizarEscritura(normalized.escritura))) {
+              collected.push(normalized);
+            }
+          });
+        }
+      } catch (e) {
+        console.warn(`No se pudo cargar ${tableName}:`, e.message);
       }
     }
 
-    // finally update UI
+    REGISTROS = collected;
     actualizarUI();
     renderCurrentView();
   } catch (e) {
     console.warn('No se pudo obtener datos del servidor:', e.message);
-    // fallback: UI se actualizarÃ¡ con lo que haya en memoria
+    REGISTROS = [];
     actualizarUI();
   }
 }
-
+document.addEventListener('DOMContentLoaded', () => {
+  // Inicializar UI y eventos
+  cargarDashboardStatus();
+  actualizarUI();
+  renderCurrentView();
+  // Cargar datos del servidor
+  fetchServerData();
+});
 fetchServerData();
 </script>
 </body>

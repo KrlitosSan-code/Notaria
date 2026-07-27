@@ -3,8 +3,8 @@ import re
 
 from repositories.liq_repository import LiqRepository
 
-from models.estados import Notificacion
-from config.settings import DOWNLOADS_RECIBOS
+from templates.estados import Notificacion
+from database.settings import DOWNLOADS_RECIBOS
 
 class RecibosService:
 
@@ -36,7 +36,7 @@ class RecibosService:
             self,
             escritura
     ):
-        carpeta = Path("C:/Users/EQUIPO 25/Desktop/Beneficencia/recibos")
+        carpeta = Path("C:\\descargas\\recibos")
         escritura_str = str(escritura)
         # Busca el número exacto no pegado a otros dígitos
         patron = re.compile(rf'(?<!\d){re.escape(escritura_str)}(?!\d)')

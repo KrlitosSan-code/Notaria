@@ -88,7 +88,7 @@ class CertificadosService:
         return None
         
     def buscar_archivos_certificado(self, escritura):
-        carpeta = Path("C:/Users/EQUIPO 25/Desktop/Beneficencia/certificados")
+        carpeta = Path("C:\\descargas\\certificados")
         escritura_str = str(escritura)
         # Busca el número exacto no pegado a otros dígitos
         patron = re.compile(rf'(?<!\d){re.escape(escritura_str)}(?!\d)')

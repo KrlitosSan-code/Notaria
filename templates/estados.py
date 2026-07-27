@@ -1,13 +1,13 @@
 class Notificacion:
-    PENDIENTE = "Pendiente"
-    ENVIADO = "Enviado"
+    PENDIENTE = "pendiente"
+    ENVIADO = "enviado"
     
 class Pago:
-    PENDIENTE = "Pendiente"
-    PAGADO = "Ingresado"
+    PENDIENTE = "pendiente"
+    PAGADO = "ingresado"
     
 class EstadoCTL:
-    PENDIENTE = "Pendiente"
-    PROCESANDO = "Procesando"
-    ENVIADO = "Enviado"
-    ERROR = "Error"
+    PENDIENTE = "pendiente"
+    PROCESANDO = "procesando"
+    ENVIADO = "enviado"
+    ERROR = "error"

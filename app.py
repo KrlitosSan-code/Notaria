@@ -13,7 +13,8 @@ from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
-
+from repositories.liq_repository import LiqRepository
+from services.workflow_service import WorkflowService
 load_dotenv()
 try:
     # Intenta importación relativa (cuando se usa como paquete)
@@ -64,7 +65,9 @@ except ImportError:
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(APP_DIR, "static")
-HTML_FILE = os.path.join(APP_DIR, "notaria_app.html")
+HTML_FILE = os.path.join(STATIC_DIR, "notaria_app.html")
+if not os.path.exists(HTML_FILE):
+    HTML_FILE = os.path.join(APP_DIR, "notaria_app.html")
 SQL_SCHEMA_FILE = Path(APP_DIR, "supabase_schema_from_excel.sql")
 
 app = FastAPI()
@@ -77,18 +80,16 @@ JOBS = {}  # job_id -> {"status": "running|done|error", "logs": [str], "returnco
 def _append(job_id: str, line: str):
     JOBS[job_id]["logs"].append(line.rstrip())
 
-
 def load_schema_sql() -> str:
     """Carga el archivo de esquema SQL."""
     if not SQL_SCHEMA_FILE.exists():
         raise RuntimeError(f"No se encontró el archivo de esquema: {SQL_SCHEMA_FILE}")
     return SQL_SCHEMA_FILE.read_text(encoding="utf-8")
 
-
 def _apply_schema_sql(db_url: str, sql: str) -> None:
     """Aplica DDL SQL directamente a PostgreSQL."""
     try:
-        import psycopg
+        import psycopg # type: ignore
     except ImportError as exc:
         raise RuntimeError(
             "Instala psycopg con `pip install psycopg[binary]` para ejecutar DDL directamente."
@@ -98,7 +99,6 @@ def _apply_schema_sql(db_url: str, sql: str) -> None:
         with conn.cursor() as cur:
             cur.execute(sql)
         conn.commit()
-
 
 def _get_schema_validation() -> dict:
     """Valida que existan las tablas requeridas en Supabase."""
@@ -120,7 +120,6 @@ def _get_schema_validation() -> dict:
         "ok": len(missing) == 0 and len(errors) == 0,
     }
 
-
 def normalize_import_columns(df: pd.DataFrame) -> pd.DataFrame:
     """Normaliza encabezados de Excel/CSV para importación."""
     df.columns = (
@@ -141,39 +140,15 @@ def normalize_import_columns(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 def _run_certificados_job(job_id: str):
-    """
-    Ejecuta certificados.py como subproceso (sin BAT),
-    captura stdout/stderr y lo deja en JOBS[job_id]["logs"].
-    """
     try:
         JOBS[job_id]["status"] = "running"
-        script_path = os.path.join(APP_DIR, "certificados.py")
-
-        # Ejecuta con el mismo Python del entorno
-        proc = subprocess.Popen(
-            [sys.executable, script_path],
-            cwd=APP_DIR,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
-        )
-
-        for line in proc.stdout:
-            _append(job_id, line)
-
-        proc.wait()
-        JOBS[job_id]["returncode"] = proc.returncode
-        if proc.returncode == 0:
-            JOBS[job_id]["status"] = "done"
-        else:
-            JOBS[job_id]["status"] = "error"
-            _append(job_id, f"[ERROR] certificados.py terminó con código {proc.returncode}")
-
+        workflow = WorkflowService()
+        workflow.ejecutar_certificados()
+        JOBS[job_id]["returncode"] = 0
+        JOBS[job_id]["status"] = "done"
     except Exception as e:
         JOBS[job_id]["status"] = "error"
         _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
-
 
 def _run_script_job(job_id: str, script_name: str, args: list = None):
     """Helper genérico para ejecutar scripts Python en background y capturar logs."""
@@ -209,6 +184,67 @@ def _run_script_job(job_id: str, script_name: str, args: list = None):
         JOBS[job_id]["status"] = "error"
         _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
 
+@app.get('/api/dashboard/status')
+def dashboard_status():
+    try:
+        repo = LiqRepository()
+
+        pendientes_certificados = len(
+            repo.certificados_pendientes()
+        )
+        procesando = len(
+            repo.certificados_procesando()
+        )
+        total = (
+            repo.supabase
+            .table('liq')
+            .select('*', count='exact')
+            .execute()
+        )
+        pendientes_recibos = (
+            repo.supabase
+            .table('liq')
+            .select('*', count='exact')
+            .eq('notificacion', 'pendiente')
+            .execute()
+        )
+        recibos_enviados = (
+            repo.supabase
+            .table('liq')
+            .select('*', count='exact')
+            .eq('notificacion', 'enviado')
+            .execute()
+        )
+        certificados_enviados = (
+            repo.supabase
+            .table('liq')
+            .select('*', count='exact')
+            .eq('estado_ctl', 'certificado')
+            .execute()
+        )
+        errores = (
+            repo.supabase
+            .table('logss')
+            .select('*', count='exact')
+            .eq('estado', 'error')
+            .execute()
+        )
+
+        return {
+            'total_registros': total.count or 0,
+            'pendientes_certificados': pendientes_certificados,
+            'procesando': procesando,
+            'recibos_pendientes': pendientes_recibos.count or 0,
+            'recibos_enviados': recibos_enviados.count or 0,
+            'certificados_enviados': certificados_enviados.count or 0,
+            'errores': errores.count or 0
+        }
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener estado del dashboard: {str(e)}"
+        )
+
 @app.get("/", response_class=HTMLResponse)
 def home():
     if not os.path.exists(HTML_FILE):
@@ -236,7 +272,6 @@ def get_job(job_id: str):
         raise HTTPException(status_code=404, detail="job_id no existe")
     return job
 
-
 @app.get("/api/supabase/schema/validate")
 def validate_supabase_schema():
     """Valida que existan las tablas requeridas en Supabase."""
@@ -249,7 +284,6 @@ def validate_supabase_schema():
     except Exception as e:
         insert_log("validate_schema_error", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
-
 
 @app.post("/api/supabase/schema/apply")
 def apply_supabase_schema():
@@ -301,7 +335,6 @@ def liq_stats():
             pass
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @app.get("/api/liq/all")
 def liq_all(limit: int = 10000, page: int = 1, sort_by: str = 'updated_at', desc: bool = True):
     try:
@@ -315,7 +348,6 @@ def liq_all(limit: int = 10000, page: int = 1, sort_by: str = 'updated_at', desc
         insert_log("consulta_liq_all", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @app.post("/api/liq")
 def create_liq_row(body: dict):
     try:
@@ -326,7 +358,6 @@ def create_liq_row(body: dict):
     except Exception as e:
         insert_log("insert_liq", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
-
 
 @app.patch("/api/liq/{escritura}")
 def patch_liq_row(escritura: str, body: dict):
@@ -339,7 +370,6 @@ def patch_liq_row(escritura: str, body: dict):
         insert_log("update_liq", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @app.get("/api/liq/processed")
 def liq_processed(limit: int = 10000, page: int = 1, sort_by: str = 'fecha_proceso', desc: bool = True):
     try:
@@ -350,7 +380,6 @@ def liq_processed(limit: int = 10000, page: int = 1, sort_by: str = 'fecha_proce
     except Exception as e:
         insert_log("consulta_liq_processed", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
-
 
 @app.get('/api/liq/table/{table_name}')
 def liq_table(table_name: str, limit: int = 1000, page: int = 1, sort_by: str = None, desc: bool = True):
@@ -368,7 +397,6 @@ def liq_table(table_name: str, limit: int = 1000, page: int = 1, sort_by: str = 
     except Exception as e:
         insert_log('consulta_tabla_liq', str(e), 'sistema', 'error')
         raise HTTPException(status_code=500, detail=str(e))
-
 
 @app.post("/api/liq/{escritura}/mark")
 def mark_escritura(escritura: str, estado: str, activity_type: str = None):
@@ -408,7 +436,6 @@ def listar_certificados(usuario: str = None):
         insert_log("consulta_certificados", str(e), usuario or "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @app.get("/api/certificados/{cert_id}")
 def obtener_certificado(cert_id: str):
     try:
@@ -426,34 +453,12 @@ def obtener_certificado(cert_id: str):
 # --- agrega estas funciones/endpoint a tu app.py ---
 
 def _run_envio_recibos_job(job_id: str):
-    """
-    Ejecuta envio_recibos.py como subproceso (sin BAT),
-    captura stdout/stderr y lo deja en JOBS[job_id]["logs"].
-    """
     try:
         JOBS[job_id]["status"] = "running"
-        script_path = os.path.join(APP_DIR, "envio_recibos.py")
-
-        proc = subprocess.Popen(
-            [sys.executable, script_path],
-            cwd=APP_DIR,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
-        )
-
-        for line in proc.stdout:
-            _append(job_id, line)
-
-        proc.wait()
-        JOBS[job_id]["returncode"] = proc.returncode
-        if proc.returncode == 0:
-            JOBS[job_id]["status"] = "done"
-        else:
-            JOBS[job_id]["status"] = "error"
-            _append(job_id, f"[ERROR] envio_recibos.py terminó con código {proc.returncode}")
-
+        workflow = WorkflowService()
+        workflow.ejecutar_recibos()
+        JOBS[job_id]["returncode"] = 0
+        JOBS[job_id]["status"] = "done"
     except Exception as e:
         JOBS[job_id]["status"] = "error"
         _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
@@ -462,7 +467,7 @@ def _run_envio_recibos_job(job_id: str):
 def start_envio_recibos():
     job_id = str(uuid.uuid4())
     JOBS[job_id] = {"status": "queued", "logs": [], "returncode": None}
-    t = threading.Thread(target=_run_script_job, args=(job_id, 'envio_recibos.py'), daemon=True)
+    t = threading.Thread(target=_run_envio_recibos_job, args=(job_id,), daemon=True)
     t.start()
     return {"job_id": job_id}
 
@@ -507,45 +512,24 @@ def start_envio_recibo_unico(body: dict):
     t.start()
     return {"job_id": job_id}
 
-
 def _run_envio_certificados_job(job_id: str):
     try:
         JOBS[job_id]["status"] = "running"
-        script_path = os.path.join(APP_DIR, "envio_certificados.py")
-
-        proc = subprocess.Popen(
-            [sys.executable, script_path],
-            cwd=APP_DIR,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
-        )
-
-        for line in proc.stdout:
-            _append(job_id, line)
-
-        proc.wait()
-        JOBS[job_id]["returncode"] = proc.returncode
-        if proc.returncode == 0:
-            JOBS[job_id]["status"] = "done"
-        else:
-            JOBS[job_id]["status"] = "error"
-            _append(job_id, f"[ERROR] envio_certificados.py terminó con código {proc.returncode}")
-
+        workflow = WorkflowService()
+        workflow.ejecutar_envio_certificados()
+        JOBS[job_id]["returncode"] = 0
+        JOBS[job_id]["status"] = "done"
     except Exception as e:
         JOBS[job_id]["status"] = "error"
         _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
-
 
 @app.post("/api/envios/certificados/start")
 def start_envio_certificados():
     job_id = str(uuid.uuid4())
     JOBS[job_id] = {"status": "queued", "logs": [], "returncode": None}
-    t = threading.Thread(target=_run_script_job, args=(job_id, 'envio_certificados.py'), daemon=True)
+    t = threading.Thread(target=_run_envio_certificados_job, args=(job_id,), daemon=True)
     t.start()
     return {"job_id": job_id}
-
 
 @app.post("/api/envios/certificados/unico/start")
 def start_envio_certificado_unico(body: dict):
@@ -585,7 +569,6 @@ def start_envio_certificado_unico(body: dict):
     t = threading.Thread(target=_run_unico, args=(job_id, body), daemon=True)
     t.start()
     return {"job_id": job_id}
-
 
 @app.post("/api/import/excel")
 async def import_excel_file(file: UploadFile = File(...), table: str = "liq"):
@@ -674,7 +657,6 @@ async def import_excel_file(file: UploadFile = File(...), table: str = "liq"):
         insert_log("import_excel_error", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=f"Error al procesar archivo: {str(e)}")
 
-
 # ========================
 # NUEVOS ENDPOINTS PARA DESCARGAS Y ENVÍOS
 # ========================
@@ -725,7 +707,6 @@ async def guardar_descarga_endpoint(
         insert_log("guardar_descarga_error", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @app.get("/api/descargas/{escritura}")
 def obtener_descargas(escritura: str, tipo: str = None):
     """
@@ -753,7 +734,6 @@ def obtener_descargas(escritura: str, tipo: str = None):
     except Exception as e:
         insert_log("obtener_descargas_error", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
-
 
 @app.get("/api/descargas/download/{descarga_id}")
 def descargar_archivo(descarga_id: str):
@@ -789,7 +769,6 @@ def descargar_archivo(descarga_id: str):
     except Exception as e:
         insert_log("descargar_archivo_error", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
-
 
 @app.post("/api/descargas/{descarga_id}/enviar-correo")
 def enviar_descarga_por_correo(descarga_id: str, body: dict):
@@ -879,7 +858,6 @@ def enviar_descarga_por_correo(descarga_id: str, body: dict):
         insert_log("envio_descarga_error", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @app.get("/api/descargas/pendientes")
 def obtener_descargas_pendientes(tipo: str = None, limit: int = 100):
     """
@@ -937,7 +915,6 @@ def start_devoluciones():
     t.start()
     return {"job_id": job_id}
 
-
 @app.post('/api/export/liq')
 def export_liq_backup():
     """Genera un backup Excel de la tabla `liq` y devuelve el archivo generado."""
@@ -949,7 +926,6 @@ def export_liq_backup():
         insert_log('export_liq_error', str(e), 'sistema', 'error')
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @app.get('/api/export/liq/download')
 def download_liq_backup():
     try:
@@ -959,3 +935,4 @@ def download_liq_backup():
     except Exception as e:
         insert_log('download_liq_error', str(e), 'sistema', 'error')
         raise HTTPException(status_code=500, detail=str(e))
+    

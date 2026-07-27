@@ -9,18 +9,22 @@ class LiqRepository:
         return (
             self.supabase.table("liq")
             .select("*")
-            .ilike("notificacion", "pendiente")
+            .eq("notificacion", "pendiente")
             .execute().data
         )
         
     def certificados_pendientes(self):
+        print(self.supabase)
         result = (
             self.supabase
             .table("liq")
             .select("*")
             .eq("pago", "ingresado")
+            .eq("notificacion", "enviado")
+            .neq("estado_ctl", "procesando")
             .execute()
         )
+        print(f"resultado: {len(result.data)}")
         return result.data or []
     
     def certificados_procesando(self):
@@ -28,7 +32,7 @@ class LiqRepository:
             self.supabase
             .table("liq")
             .select("*")
-            .ilike("estado_ctl", "%procesando%")
+            .eq("estado_ctl", "procesando")
             .execute()
         )
         return result.data or []

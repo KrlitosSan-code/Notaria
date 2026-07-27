@@ -14,8 +14,14 @@ class SupernotariadoService:
         page = self.context.new_page()
         page.goto(self.URL)
         page.wait_for_timeout(3000)
-        page.get_by_text("Certificados").click()
+        
+        page.get_by_role(
+            "link",
+            name="Certificados"
+        ).click()
+
         page.wait_for_timeout(2000)
+        print("ABRIENDO PAGINA SUPERNOTARIADO")
         return page
 
     def descargar_certificados(
