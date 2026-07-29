@@ -9,8 +9,15 @@ def test_liq_views_use_correct_business_rules():
     html = Path("static/notaria_app.html").read_text(encoding="utf-8", errors="ignore")
     # Procesar: notificación enviada, pago ingresado, pero no procesando
     assert "notificacion === 'enviado' && pago === 'ingresado' && estado_ctl !== 'procesando'" in html
-    # Pendientes: todo lo que no cumpla esa condición
-    assert "notificacion !== 'enviado' || pago !== 'ingresado'" in html
+    # Pendientes: registros con notificación enviada
+    assert "return notificacion === 'enviado'" in html
+
+
+def test_liq_stats_ui_reads_backend_counts():
+    html = Path("static/notaria_app.html").read_text(encoding="utf-8", errors="ignore")
+    assert "stats.table_counts || stats" in html
+    assert "TABLE_COUNTS.liq_2025" in html
+    assert "TABLE_COUNTS.liq_2026" in html
 
 
 def test_root_page_serves_html():
