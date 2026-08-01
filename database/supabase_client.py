@@ -79,12 +79,32 @@ def import_pagos_consolidado_from_rows(*args: Any, **kwargs: Any) -> dict:
     return {"nuevos": 0, "actualizados": 0}
 
 
-def insert_liq_row(*args: Any, **kwargs: Any) -> dict:
-    return {"ok": True}
+def insert_liq_row(row: dict) -> Any:
+    """Inserta un nuevo registro en la tabla liq."""
+    db = get_supabase()
+    if not db:
+        raise Exception("Supabase no configurado. Verifique SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY en .env")
+
+    try:
+        response = db.table('liq').insert(row).execute()
+        return response
+    except Exception as e:
+        print(f"Error en insert_liq_row: {e}")
+        raise
 
 
-def update_liq_row(*args: Any, **kwargs: Any) -> dict:
-    return {"ok": True}
+def update_liq_row(escritura: str, row: dict) -> Any:
+    """Actualiza un registro existente en la tabla liq, identificado por escritura."""
+    db = get_supabase()
+    if not db:
+        raise Exception("Supabase no configurado. Verifique SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY en .env")
+
+    try:
+        response = db.table('liq').update(row).eq('escritura', escritura).execute()
+        return response
+    except Exception as e:
+        print(f"Error en update_liq_row: {e}")
+        raise
 
 
 def get_pending_liq(limit: int = 10000, page: int = 1, sort_by: str = 'escritura', desc: bool = False) -> Any:
@@ -139,7 +159,7 @@ def get_liq_stats() -> dict:
         # Contar registros por tabla
         for table_name in ['liq', 'liq_2025', 'liq_2026']:
             try:
-                response = db.table(table_name).select('count', count='exact').execute()
+                response = db.table(table_name).select('*', count='exact', head=True).execute()
                 count = response.count or 0
                 stats[table_name] = count
                 stats['total'] += count
@@ -176,7 +196,7 @@ def get_all_liq(limit: int = 10000, page: int = 1, sort_by: str = 'updated_at', 
         return type('obj', (object,), {'data': []})()
 
 
-def get_processed_liq(limit: int = 10000, page: int = 1, sort_by: str = 'fecha_proceso', desc: bool = True) -> Any:
+def get_processed_liq(limit: int = 1000, page: int = 1, sort_by: str = 'fecha_proceso', desc: bool = True) -> Any:
     """Obtiene registros procesados desde Supabase."""
     db = get_supabase()
     if not db:
@@ -292,4 +312,3 @@ def get_table_rows(table_name: str, limit: int = 1000, page: int = 1, sort_by: s
     except Exception as e:
         print(f"Error en get_table_rows({table_name}): {e}")
         return type('obj', (object,), {'data': []})()
-

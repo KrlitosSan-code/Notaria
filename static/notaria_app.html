@@ -22,7 +22,7 @@
   </div>
   <div class="header-actions">
     <button class="btn btn-ghost hamburger" id="btn-hamburger" onclick="toggleSidebar()"><i class="fa fa-bars"></i></button> 
-    <div id="user-id" style="margin-right:8px;color:#f0efec;font-size:12px">Er3k1M1c48</div>
+    <div id="user-id" style="margin-right:8px;color:#f0efec;font-size:12px">HG4m2z48</div>
     <button class="btn btn-primary btn-sm" onclick="openAddModal()">Nuevo Registro <i class="fa fa-plus"></i></button>
     <button class="btn btn-secondary btn-sm" onclick="descargarCertificados()">Descargar Certificados <i class="fa fa-download"></i></button>
     <button class="btn btn-secondary btn-sm" onclick="enviarCertificados()">Envío Certificados <i class="fa fa-paper-plane"></i></button>
@@ -178,21 +178,21 @@
         <div class="search-box">
           <input type="text" placeholder="Buscar..." id="search-input" oninput="renderTable()">
         </div>
-        <select class="select-filter" id="filter-estado" onchange="renderTable()">
-          <option value="">Estado</option>
-          <option value="pendiente">Pendiente</option>
+        <select class="select-filter" id="filter-notificacion" onchange="renderTable()">
+          <option value="">Notificaciones</option>
           <option value="enviado">Enviado</option>
-          <option value="procesando">Procesando</option>
-        </select>
+          <option value="pendiente">Pendiente</option>
+        </select>        
         <select class="select-filter" id="filter-pago" onchange="renderTable()">
           <option value="">Pagos</option>
           <option value="ingresado">Ingresado</option>
           <option value="pendiente">Pendiente</option>
         </select>
-        <select class="select-filter" id="filter-notificacion" onchange="renderTable()">
-          <option value="">Notificaciones</option>
-          <option value="enviado">Enviado</option>
+        <select class="select-filter" id="filter-estado" onchange="renderTable()">
+          <option value="">Estado</option>
           <option value="pendiente">Pendiente</option>
+          <option value="enviado">Enviado</option>
+          <option value="procesando">Procesando</option>
         </select>
         <select class="select-filter" id="filter-gob" onchange="renderTable()">
           <option value="">Gobernaciones</option>
@@ -211,18 +211,18 @@
         </div>
         <table>
           <thead>
-            <tr>
-              <th style="width:36px"><input type="checkbox" id="chk-all" onchange="toggleAll(this)"></th>
+            <tr>              
+              <th>Acciones</th>
               <th onclick="sortBy('escritura')">Escritura</th>
               <th onclick="sortBy('nir')">NIR</th>
               <th>Correo</th>
+              <th onclick="sortBy('notificacion')">Notificación</th>
               <th onclick="sortBy('pago')">Pago</th>
               <th onclick="sortBy('estado_ctl')">Estado CTL</th>
-              <th>Notificación</th>
               <th onclick="sortBy('gobernacion')">Gobernación</th>
               <th>Documentos</th>
               <th>Fecha Proceso</th>
-              <th>Acciones</th>
+              <th style="width:36px"><input type="checkbox" id="chk-all" onchange="toggleAll(this)"></th>
             </tr>
           </thead>
           <tbody id="main-table-body"></tbody>
@@ -232,14 +232,16 @@
     </div>
 
     <!-- PENDIENTES -->
-    <div id="view-pendientes" class="view fade-in">
+    <div id="view-pendientes" class="view fade-in"> 
       <div class="section-title">Pendientes <i class="fa-solid fa-file"></i></div>
       <div class="toolbar">
         <div class="search-box">
           <input type="text" placeholder="Filtro:" id="search-pendientes" oninput="renderPendientes()">
         </div>
-        <select class="select-filter" id="filter-pend-gob" onchange="renderPendientes()">
-          <option value="">Gobernaciones</option>
+        <select class="select-filter" id="filter-pago" onchange="renderPendientes()">
+          <option value="">Pagos</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="ingresado">Ingresado</option>
         </select>
         <button class="btn btn-secondary btn-sm" onclick="limpiarFiltrosPendientes()">Limpiar <i class="fa-solid fa-feather"></i></button>
       </div>
@@ -247,7 +249,14 @@
         <table>
           <thead>
             <tr>
-              <th>Escritura</th><th>NIR</th><th>Correo</th><th>Tipo</th><th>Gobernación</th><th>Notificación</th><th>Docs</th><th>Acciones</th>
+              <th>Escritura</th>
+              <th>NIR</th>
+              <th>Correo</th>
+              <th>Tipo</th>
+              <th>Gobernación</th>
+              <th onclick="sortBy('pago')">Pago</th>
+              <th>Docs</th>
+              <th>Acciones</th>
             </tr>
           </thead>
           <tbody id="pend-table-body"></tbody>
@@ -263,8 +272,11 @@
         <div class="search-box">
           <input type="text" placeholder="Filtro:" id="search-procesados" oninput="renderProcesados()">
         </div>
-        <select class="select-filter" id="filter-proc-gob" onchange="renderProcesados()">
-          <option value="">Gobernaciones</option>
+        <select class="select-filter" id="filter-estado" onchange="renderProcesados()">
+          <option value="">Estados</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="enviado">Enviado</option>
+          <option value="procesando">Procesando</option>
         </select>
         <button class="btn btn-secondary btn-sm" onclick="limpiarFiltrosProcesados()">Limpiar <i class="fa-solid fa-feather"></i></button>
       </div>
@@ -272,7 +284,7 @@
         <table>
           <thead>
             <tr>
-              <th>Escritura</th><th>NIR</th><th>Correo</th><th>Gobernación</th><th>Fecha Proceso</th><th>Borrador</th><th>Acciones</th>
+              <th>Escritura</th><th>NIR</th><th>Correo</th><th onclick="sortBy('estado_ctl')">Estado Ctl</th><th>Fecha Proceso</th><th>Docs</th><th>Acciones</th>
             </tr>
           </thead>
           <tbody id="proc-table-body"></tbody>
@@ -294,7 +306,7 @@
         <table>
           <thead>
             <tr>
-              <th>Escritura</th><th>NIR</th><th>Correo</th><th>Pago</th><th>Estado CTL</th><th>Notificación</th><th>Gobernación</th><th>Fecha Proceso</th><th>Acciones</th>
+              <th>Escritura</th><th>NIR</th><th>Correo</th><th>Notificación</th><th>Pago</th><th>Estado CTL</th><th>Gobernación</th><th>Fecha Proceso</th><th>Acciones</th>
             </tr>
           </thead>
           <tbody id="liq2025-table-body"></tbody>
@@ -316,7 +328,7 @@
         <table>
           <thead>
             <tr>
-              <th>Escritura</th><th>NIR</th><th>Correo</th><th>Pago</th><th>Estado CTL</th><th>Notificación</th><th>Gobernación</th><th>Fecha Proceso</th><th>Acciones</th>
+              <th>Escritura</th><th>NIR</th><th>Correo</th><th>Notificación</th><th>Pago</th><th>Estado CTL</th><th>Gobernación</th><th>Fecha Proceso</th><th>Acciones</th>
             </tr>
           </thead>
           <tbody id="liq2026-table-body"></tbody>
@@ -847,10 +859,53 @@ function getFiltered() {
   const fP = (document.getElementById('filter-pago') || {value:''}).value;
   const fN = (document.getElementById('filter-notificacion') || {value:''}).value;
   const fG = (document.getElementById('filter-gob') || {value:''}).value;
-  let rows = [...REGISTROS];
-  // BÃºsqueda EXACTA (no aproximada): coincidencia completa en escritura, NIR o correo
+  
+  // APLICACIÓN DE LA LÓGICA DE PROCESAR:
+  // Filtra para mostrar solo aquellos con notificación 'enviado', pago 'ingresado' y estado_ctl distinto de 'procesando'
+  let rows = REGISTROS.filter(r => {
+    const pago = normalizar(r.pago);
+    const notificacion = normalizar(r.notificacion);
+    const estado_ctl = normalizar(r.estado_ctl);
+    return pago === 'pendiente' && estado_ctl === 'pendiente';
+  });
+
+  // Búsqueda EXACTA por Escritura, NIR o Correo
   if (q) {
     const qNorm = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    rows = rows.filter(r => {
+      const esc = normalizarEscritura(r.escritura).toLowerCase();
+      const nir = normalizar(String(r.nir||'')).toLowerCase();
+      const correo = normalizar(String(r.correo||'')).toLowerCase();
+      return esc === qNorm || nir === qNorm || correo === qNorm;
+    });
+  }
+  
+  // Filtros adicionales de la toolbar
+  if (fE) rows = rows.filter(r => normalizar(r.estado_ctl) === fE);
+  if (fP) rows = rows.filter(r => normalizar(r.pago) === fP);
+  if (fN) rows = rows.filter(r => normalizar(r.notificacion) === fN);
+  if (fG) rows = rows.filter(r => normalizar(r.gobernacion) === fG);
+  
+  // Ordenamiento
+  rows.sort(compareRows);
+  return rows;
+}
+
+function getFilteredPendientes() {
+  const qEl = document.getElementById('search-pendientes') || { value: '' };
+  const q = String(qEl.value || '').trim().toLowerCase();
+  const fE = (document.getElementById('filter-estado') || {value:''}).value;
+  const fP = (document.getElementById('filter-pago') || {value:''}).value;
+  const fN = (document.getElementById('filter-notificacion') || {value:''}).value;
+  const fG = (document.getElementById('filter-gob') || {value:''}).value;
+  let rows = REGISTROS.filter(r => {
+    const notificacion = normalizar(r.notificacion);
+    const pago = normalizar(r.pago);
+    const estado_ctl = normalizar(r.estado_ctl);
+    return notificacion === 'enviado' && estado_ctl !== 'enviado' && pago === 'pendiente';
+  });
+  if (q) {
+    const qNorm = q.normalize('NFD').replace(/[ - ]/g, '');
     rows = rows.filter(r => {
       const esc = normalizarEscritura(r.escritura).toLowerCase();
       const nir = normalizar(String(r.nir||'')).toLowerCase();
@@ -862,30 +917,6 @@ function getFiltered() {
   if (fP) rows = rows.filter(r => normalizar(r.pago) === fP);
   if (fN) rows = rows.filter(r => normalizar(r.notificacion) === fN);
   if (fG) rows = rows.filter(r => normalizar(r.gobernacion) === fG);
-  // sort
-  rows.sort(compareRows);
-  return rows;
-}
-
-function getFilteredPendientes() {
-  const qEl = document.getElementById('search-pendientes') || { value: '' };
-  const q = String(qEl.value || '').trim().toLowerCase();
-  const fG = (document.getElementById('filter-pend-gob') || {value:''}).value;
-  let rows = REGISTROS.filter(r => {
-    const notificacion = normalizar(r.notificacion);
-    const pago = normalizar(r.pago);
-    return notificacion !== 'enviado' || pago !== 'ingresado';
-  });
-  if (q) {
-    const qNorm = q.normalize('NFD').replace(/[ - ]/g, '');
-    rows = rows.filter(r => {
-      const esc = normalizarEscritura(r.escritura).toLowerCase();
-      const nir = normalizar(String(r.nir||'')).toLowerCase();
-      const correo = normalizar(String(r.correo||'')).toLowerCase();
-      return esc === qNorm || nir === qNorm || correo === qNorm;
-    });
-  }
-  if (fG) rows = rows.filter(r => normalizar(r.gobernacion) === fG);
   rows.sort(compareRows);
   return rows;
 }
@@ -893,22 +924,25 @@ function getFilteredPendientes() {
 function getFilteredProcesados() {
   const qEl = document.getElementById('search-procesados') || { value: '' };
   const q = String(qEl.value || '').trim().toLowerCase();
-  const fG = (document.getElementById('filter-proc-gob') || {value:''}).value;
+  const fE = (document.getElementById('filter-estado') || {value:''}).value;
+  const fP = (document.getElementById('filter-pago') || {value:''}).value;
+  const fN = (document.getElementById('filter-notificacion') || {value:''}).value;
+  const fG = (document.getElementById('filter-gob') || {value:''}).value;
   let rows = REGISTROS.filter(r => {
-    const pago = normalizar(r.pago);
-    const notificacion = normalizar(r.notificacion);
-    const estado_ctl = normalizar(r.estado_ctl);
-    return notificacion === 'enviado' && pago === 'ingresado' && estado_ctl !== 'procesando';
-  });
+    return normalizar(r.pago) === 'ingresado' && normalizar(r.notificacion) === 'enviado' && normalizar(r.estado_ctl) !== 'enviado';
+  }); 
   if (q) {
-    const qNorm = q.normalize('NFD').replace(/[ - ]/g, '');
+    const qNorm = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     rows = rows.filter(r => {
       const esc = normalizarEscritura(r.escritura).toLowerCase();
       const nir = normalizar(String(r.nir||'')).toLowerCase();
       const correo = normalizar(String(r.correo||'')).toLowerCase();
-      return esc === qNorm || nir === qNorm || correo === qNorm;
+      return esc.includes(qNorm) || nir.includes(qNorm) || correo.includes(qNorm);
     });
   }
+  if (fE) rows = rows.filter(r => normalizar(r.estado_ctl) === fE);
+  if (fP) rows = rows.filter(r => normalizar(r.pago) === fP);
+  if (fN) rows = rows.filter(r => normalizar(r.notificacion) === fN);
   if (fG) rows = rows.filter(r => normalizar(r.gobernacion) === fG);
   rows.sort(compareRows);
   return rows;
@@ -916,31 +950,49 @@ function getFilteredProcesados() {
 
 const PLANTILLAS_RECIBO = {
   cundinamarca: {
-    asunto: (e, n) => `Escritura ${e} NIR ${n} - Recibo Gobernación de Cundinamarca`,
-    cuerpo: (e, n) => `Estimado(a) cliente,
-   â€” Comunicarse directamente con la NotarÃ­a donde se otorgÃ³ la escritura
-   â€” Presentar la solicitud de nota aclaratoria o correcciÃ³n de error
-   â€” Adjuntar copia de la escritura pÃºblica original
-   â€” Tiempo estimado: 3 a 15 dÃ­as hÃ¡biles
+    asunto: (e, n) => `Proceso de registro Escritura ${e} - Nir ${n}`,
+    cuerpo: (e, n) => `Estimado(a) usuario(a),
 
-â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
-INFORMACIÃ“N DE ATENCIÃ“N Y TIEMPOS
-â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+De manera atenta remitimos el recibo de pago correspondiente a la Escritura del asunto de la Gobernación de Cundinamarca.
 
-â€¢ Horario de atenciÃ³n: Lunes a viernes, 8:00 a.m. â€“ 5:00 p.m.
-â€¢ Tiempo de respuesta estÃ¡ndar: 2 a 5 dÃ­as hÃ¡biles
-â€¢ Para consultas: comunÃ­quese con nuestro equipo de soporte
+⚠️ Información Importante: Plazos y Pagos de Registro de la escritura: {escritura}
 
-â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
-INFORMACIÃ“N DE LIQUIDACIÃ“N
-â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+Para que el trámite de su escritura sea exitoso y evitar sobrecostos legales, por favor lea atentamente las siguientes condiciones de cumplimiento obligatorio:
 
-La liquidaciÃ³n y derechos notariales correspondientes a esta escritura han sido procesados. El comprobante de pago se adjunta en este correo junto con el certificado.
+​El motivo de este correo es informarle sobre el procedimiento obligatorio para el registro de su escritura. Con el fin de asegurar el éxito de su trámite y evitar intereses de mora o sanciones, es fundamental que comprenda que el proceso consta de dos pagos obligatorios que deben realizarse en orden consecutivo:
 
-Si requiere informaciÃ³n adicional sobre el estado de su trÃ¡mite, no dude en contactarnos.
+​1. Primer Pago (Gobernación)
+Debe realizar el pago correspondiente al Impuesto de Registro ante la Gobernación de Cundinamarca. Puede hacerlo de dos formas:
+
+​- En línea: A través de https://gevir.cundinamarca.gov.co/consultas.php (https://gevir.cundinamarca.gov.co/consultas.php). Al ingresar el número de liquidación (ubicado en la parte superior derecha del recibo adjunto), debe omitir los ceros iniciales.
+- Presencial: En los bancos autorizados con el recibo adjunto.
+
+2. Notificación y Segundo Pago (Derechos de Registro)
+Una vez que haya realizado el pago del paso anterior, es indispensable que nos envíe el comprobante de pago inmediatamente respondiendo a este correo o comunicándose al 601 8088139 ext. 106. Solo tras recibir esta notificación, podremos expedir y enviarle el segundo recibo correspondiente a los Derechos de Registro (Vur / Notariado). El trámite no se iniciará hasta que se completen ambos pagos.
+
+Información Importante sobre Plazos:
+Le recordamos que cuenta con un plazo máximo de dos (2) meses calendario, contados a partir de la fecha de la firma de la escritura, para radicar el documento. El tiempo corre desde la firma en la Notaría, no desde la generación de los recibos.
+
+3. Instrucciones para la Liquidación y Pago:
+Para consultar el estado de su liquidación o realizar el pago en línea:
+Número de Liquidación: Lo encontrará en la parte superior derecha de su recibo.
+Formato de búsqueda: Al digitar el número en el portal de la Gobernación, debe omitir los ceros iniciales. (Ejemplo: Si el número es 000012345, digite solo 12345).
+
+¿Por qué esto es vital?
+
+Muchos usuarios asumen que el plazo comienza cuando reciben el recibo, pero la ley es clara: el tiempo corre desde que se firmó la escritura en la Notaría. Le recomendamos realizar ambos pagos de manera inmediata para evitar que el sistema bloquee el trámite por extemporaneidad.
+
+En línea: Puede realizar el pago a través del portal de Trámites de Cundinamarca en el siguiente enlace: https://gevir.cundinamarca.gov.co/consultas.php, utilizando el número de liquidación mencionado.
+Presencial: Si prefiere realizar el pago de manera presencial, puede dirigirse a cualquier oficina de la Gobernación de Cundinamarca o a los bancos autorizados, presentando el recibo adjunto en el banco correspondiente.
+
+Le solicitamos validar que toda la información en la liquidación sea correcta. En caso de encontrar alguna inconsistencia, por favor contáctenos inmediatamente antes de efectuar el pago.
+
+Agradecemos su atención a estas instrucciones para garantizar la agilidad de su trámite.
 
 Cordialmente,
-Sistema de GestiÃ³n Notarial
+
+Beneficencia y Registro
+NOTARÍA 48 DEL CÍRCULO DE BOGOTÁ D.C.
 `
   },
   bolivar: {
@@ -1126,16 +1178,32 @@ Sistema de GestiÃ³n Notarial`
 const PLANTILLAS_CERTIFICADO = {
   default: {
     asunto: (e, n) => `Escritura ${e} NIR ${n} - Certificado de TradiciÃ³n y Libertad`,
-    cuerpo: (e, n) => `Estimado(a) cliente,
+    cuerpo: (e, n) => `Estimado/a usuario/a,
 
-Adjunto a este mensaje encontrarÃ¡ el Certificado de TradiciÃ³n y Libertad correspondiente a la Escritura N.Â° ${e} con NIR ${n}.
+Me dirijo a usted para informarle que se adjunta a la presente comunicación el Certificado de Tradición y Libertad de la escritura ${e}. Con la expedición de este documento, se da por terminada formalmente la gestión de su escritura con nosotros.
 
-Por favor revise el documento y confirme que los datos correspondan exactamente a su escritura.
+Es de suma importancia que realice una revisión exhaustiva del contenido del certificado, validando que todos los datos coincidan exactamente con la escritura pública firmada.
 
-Si detecta alguna inconsistencia, comunÃ­quese con nosotros de inmediato para atender la situaciÃ³n.
+Protocolo de subsanación de inconsistencias:
+
+* Errores de Registro: De encontrar inconsistencias, estas deberán subsanarse directamente ante la ORIP correspondiente, ya que ellos emiten el concepto y son los únicos facultados para modificar el documento.
+
+* Errores de Notaría: Si el error es por causa de la Notaría, deberá notificarnos de inmediato para revisar el caso y proceder con la subsanación correspondiente.
+
+Entrega de copias y Atención al Cliente: Las copias pueden ser reclamadas de manera presencial presentando la factura original o la cédula de ciudadanía de los intervinientes.
+
+Contamos con un horario de atención de lunes a viernes, de 8:00 a.m. a 5:30 p.m. en jornada continua.
+
+Agradecemos la confianza depositada en nuestro despacho.
 
 Cordialmente,
-Sistema de GestiÃ³n Notarial`
+
+Carlos Sanabria 
+
+Beneficencia y Registro 
+NOTARÍA 48 DEL CÍRCULO DE BOGOTÁ D.C 
+Av. Caracas #70-75 
+correo: beneficenciayregistro@notaria48bogota.com`
   }
 };
 
@@ -1170,8 +1238,13 @@ function filtrarPendientes(registros) {
     const estadoCtl = normalizar(r.estado_ctl);
     const pago = normalizar(r.pago);
     const notificacion = normalizar(r.notificacion);
-    return notificacion === 'enviado' || (estadoCtl === 'enviado' && pago === 'ingresado');
+    return notificacion === 'enviado' && pago !== 'ingresado' && estadoCtl !== 'enviado' && estadoCtl !== 'procesando';
   });
+}
+
+function debePedirTablaDestino() {
+  const activeView = document.querySelector('.view.active');
+  return !activeView || activeView.id !== 'view-pendientes';
 }
 
 // ================================================================
@@ -1200,6 +1273,7 @@ async function procesarTodos() {
     showNotif('No hay registros pendientes para procesar', 'info');
     return;
   }
+  const pedirTabla = debePedirTablaDestino();
   openModal('modal-proceso');
   const log = document.getElementById('process-log');
   const prog = document.getElementById('proceso-progress');
@@ -1224,7 +1298,13 @@ async function procesarTodos() {
       if (enviado) {
         reg.estado_ctl = 'enviado';
         reg.fecha_proceso = new Date().toLocaleString('es-CO');
-        try { await updateRegistroOnServer(normalizarEscritura(reg.escritura), { estado_ctl: reg.estado_ctl, fecha_proceso: reg.fecha_proceso }); } catch(e){ console.warn('No se pudo actualizar servidor tras envi­o:', e); }
+        try { await updateRegistroOnServer(normalizarEscritura(reg.escritura), { estado_ctl: reg.estado_ctl, fecha_proceso: reg.fecha_proceso }); } catch(e){ console.warn('No se pudo actualizar servidor tras envío:', e); }
+        if (pedirTabla && normalizar(reg.pago) === 'ingresado' && normalizar(reg.notificacion).includes('enviado')) {
+          const targetTable = askTargetLiqTable('liq_2026');
+          if (targetTable) {
+            await moveRegistroATabla(normalizarEscritura(reg.escritura), targetTable);
+          }
+        }
         ok++;
         log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-ok">Escritura ${reg.escritura} ${mail.tipo} enviado ${reg.correo}</span></div>`;
       } else {
@@ -1251,7 +1331,8 @@ async function procesarSeleccionados() {
   const regs = REGISTROS.filter(r => sel.includes(r.escritura));
   const pendientes = filtrarPendientes(regs);
   if (!pendientes.length) { showNotif('Los registros seleccionados ya estan procesados o no cumplen el filtro', 'info'); return; }
-  const targetTable = askTargetLiqTable('liq_2026');
+  const pedirTabla = debePedirTablaDestino();
+  const targetTable = pedirTabla ? askTargetLiqTable('liq_2026') : null;
   openModal('modal-proceso');
   const log = document.getElementById('process-log');
   const prog = document.getElementById('proceso-progress');
@@ -1270,7 +1351,7 @@ async function procesarSeleccionados() {
     if (enviado) {
       reg.estado_ctl = 'enviado'; reg.fecha_proceso = new Date().toLocaleString('es-CO');
       try { await updateRegistroOnServer(normalizarEscritura(reg.escritura), { estado_ctl: reg.estado_ctl, fecha_proceso: reg.fecha_proceso }); } catch(e){console.warn(e);}      
-      if (targetTable && normalizar(reg.pago) === 'ingresado' && normalizar(reg.notificacion).includes('enviado')) {
+      if (pedirTabla && targetTable && normalizar(reg.pago) === 'ingresado' && normalizar(reg.notificacion).includes('enviado')) {
         await moveRegistroATabla(normalizarEscritura(reg.escritura), targetTable);
       }
       log.innerHTML += `<div class="log-line"><span class="log-time">${new Date().toLocaleTimeString('es-CO')}</span><span class="log-ok">Escritura ${reg.escritura} enviada</span></div>`;
@@ -1284,34 +1365,6 @@ async function procesarSeleccionados() {
   showNotif(`${pendientes.length} registros procesados`, 'success');
 }
 
-async function cargarDashboard(){
-  const res = await fetch('/api/dashboard/status');
-  const data = await res.json();
-  // Actualizar las estadísticas del dashboard con los datos obtenidos
-
-  document.getElementById(
-    'status-total'
-  ).textContent = data.total_registros;
-  document.getElementById(
-    'status-pendientes'
-  ).textContent = data.pendientes_certificados;
-  document.getElementById(
-    'status-procesando'
-  ).textContent = data.procesando;
-  document.getElementById(
-    'status-recibos-pendientes'
-  ).textContent = data.recibos_pendientes;
-  document.getElementById(
-    'status-recibos-enviados'
-  ).textContent = data.recibos_enviados;
-  document.getElementById(
-    'status-certificados-enviados'
-  ).textContent = data.certificados_enviados;
-  document.getElementById(
-    'status-errores'
-  ).textContent = data.errores;
-}
-
 async function cargarDashboardStatus() {
   try {
     const response = await fetch(
@@ -1322,12 +1375,12 @@ async function cargarDashboardStatus() {
     document.getElementById('stat-total').textContent 
     = data.total_registros || 0;
     document.getElementById('stat-pend').textContent 
-    = data.pendientes_certificados || 0;
+    = data.pendientes_ingreso || 0;
     document.getElementById('stat-proc').textContent 
     = data.procesando || 0;
     document.getElementById('stat-docs').textContent 
-    = (data.recibos_pendientes || 0) + 
-      (data.certificados_pendientes || 0);
+    = (data.recibos_enviados || 0) + 
+      (data.certificados_enviados || 0);
     document.getElementById('stat-pct').textContent =
       ` ${Math.round(  
       ((data.recibos_enviados || 0) / 
@@ -1345,17 +1398,22 @@ async function cargarDashboardStatus() {
 // RENDER UI
 // ================================================================
 function actualizarUI() {
-  const total = REGISTROS.length;
+  const total = REGISTROS.filter(r => {
+    const notificacion = normalizar(r.notificacion);
+    const pago = normalizar(r.pago);
+    const estado_ctl = normalizar(r.estado_ctl);
+    return notificacion !== 'enviado' || pago !== 'ingresado' || estado_ctl !== 'enviado';
+  }).length;
   const pendientes = REGISTROS.filter(r => {
     const notificacion = normalizar(r.notificacion);
     const pago = normalizar(r.pago);
-    return notificacion !== 'enviado' || pago !== 'ingresado';
+    return pago !== 'ingresado' && notificacion === 'enviado';
   }).length;
   const procesados = REGISTROS.filter(r => {
     const pago = normalizar(r.pago);
     const notificacion = normalizar(r.notificacion);
     const estado_ctl = normalizar(r.estado_ctl);
-    return notificacion === 'enviado' && pago === 'ingresado' && estado_ctl !== 'procesando';
+    return pago === 'ingresado' && notificacion === 'enviado' && estado_ctl !== 'enviado' ;
   }).length;
   const docs = Object.values(DOCUMENTOS).flat().length;
   const drafts = Object.keys(BORRADORES).length;
@@ -1395,23 +1453,23 @@ function actualizarUI() {
   const fmg = document.getElementById('filter-mail-gob');
   const gfg = document.getElementById('global-filter-gob');
   if (fg) {
-    fg.innerHTML = '<option value="">Todas las gobernaciones</option>' +
+    fg.innerHTML = '<option value="">Gobernaciones</option>' +
       gobs.map(g=>`<option value="${g}">${capFirst(g)}</option>`).join('');
   }
   if (fpg) {
-    fpg.innerHTML = '<option value="">Todas las gobernaciones</option>' +
+    fpg.innerHTML = '<option value="">Gobernaciones</option>' +
       gobs.map(g=>`<option value="${g}">${capFirst(g)}</option>`).join('');
   }
   if (fpr) {
-    fpr.innerHTML = '<option value="">Todas las gobernaciones</option>' +
+    fpr.innerHTML = '<option value="">Gobernaciones</option>' +
       gobs.map(g=>`<option value="${g}">${capFirst(g)}</option>`).join('');
   }
   if (fmg) {
-    fmg.innerHTML = '<option value="">Todas las gobernaciones</option>' +
+    fmg.innerHTML = '<option value="">Gobernaciones</option>' +
       gobs.map(g=>`<option value="${g}">${capFirst(g)}</option>`).join('');
   }
   if (gfg) {
-    gfg.innerHTML = '<option value="">Todas las gobernaciones</option>' + gobs.map(g=>`<option value="${g}">${capFirst(g)}</option>`).join('');
+    gfg.innerHTML = '<option value="">Gobernaciones</option>' + gobs.map(g=>`<option value="${g}">${capFirst(g)}</option>`).join('');
   }
 
   renderTable();
@@ -1423,11 +1481,12 @@ function actualizarUI() {
 }
 
 function updateLiqStatsUI(stats) {
-  TABLE_COUNTS = stats.table_counts || TABLE_COUNTS;
-  const s25 = TABLE_COUNTS.liq_2025 || 0;
-  const s26 = TABLE_COUNTS.liq_2026 || 0;
-  const sliq = TABLE_COUNTS.liq || 0;
-  const consolidated = s25 + s26;
+  const counts = stats && (stats.table_counts || stats);
+  TABLE_COUNTS = counts || TABLE_COUNTS;
+  const s25 = TABLE_COUNTS.liq_2025 || TABLE_COUNTS['liq_2025'] || 0;
+  const s26 = TABLE_COUNTS.liq_2026 || TABLE_COUNTS['liq_2026'] || 0;
+  const sliq = TABLE_COUNTS.liq || TABLE_COUNTS['liq'] || 0;
+  const consolidated = sliq + s25 + s26;
   const liq25El = document.getElementById('sb-liq2025'); if(liq25El) liq25El.textContent = s25;
   const liq26El = document.getElementById('sb-liq2026'); if(liq26El) liq26El.textContent = s26;
   const consolidadoEl = document.getElementById('sb-consolidado'); if(consolidadoEl) consolidadoEl.textContent = consolidated;
@@ -1476,22 +1535,23 @@ function renderTable() {
   tbody.innerHTML = pageRows.map(r => {
     const docs = (DOCUMENTOS[normalizarEscritura(r.escritura)] || []).length;
     const chk = selectedRows.has(r.escritura) ? 'checked' : '';
-    return `<tr class="${selectedRows.has(r.escritura) ? 'selected' : ''}">
-      <td class="cb-wrap"><input type="checkbox" ${chk} onchange="toggleRow('${r.escritura}',this)"></td>
-      <td class="td-escritura">${r.escritura}</td>
+    return `<tr class="${selectedRows.has(r.escritura) ? 'selected' : ''}">      
+      <td><div class="row-actions">
+        <button class="btn btn-primary btn-sm" title="Procesar" onclick="procesarUno(${JSON.stringify(r.escritura)})"><i class="fas fa-cogs"></i></button>        
+      </div></td>          
+      <td class="td-escritura">
+        <div class="row-actions"> ${r.escritura}
+        <button class="btn btn-ghost btn-sm" title="Ver detalle" onclick="verDetalle(${JSON.stringify(r.escritura)})"><i class="fas fa-eye"></i></button>
+      </div></td>  
       <td class="mono">${r.nir||'—'}</td>
       <td style="font-size:11px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.correo||''}">${r.correo||'—'}</td>
+      <td>${estadoBadge(r.notificacion)}</td>
       <td>${pagoBadge(r.pago)}</td>
       <td>${estadoBadge(r.estado_ctl)}</td>
-      <td>${estadoBadge(r.notificacion)}</td>
       <td>${gobBadge(r.gobernacion)}</td>
       <td style="text-align:center">${docs ? `<span class="badge badge-ingresado">${docs} doc${docs!==1?'s':''}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
       <td style="font-size:10px;color:var(--muted)">${r.fecha_proceso||'—'}</td>
-      <td><div class="row-actions">
-        <button class="btn btn-ghost btn-sm" title="Ver detalle" onclick="verDetalle(${JSON.stringify(r.escritura)})"><i class="fas fa-eye"></i></button>
-        <button class="btn btn-primary btn-sm" title="Procesar" onclick="procesarUno(${JSON.stringify(r.escritura)})"><i class="fas fa-cogs"></i></button>
-        <button class="btn btn-danger btn-sm" title="Eliminar" onclick="eliminarRegistro(${JSON.stringify(r.escritura)})"><i class="fas fa-trash"></i></button>
-      </div></td>
+      <td class="cb-wrap"><input type="checkbox" ${chk} onchange="toggleRow('${r.escritura}',this)"></td>       
     </tr>`;
   }).join('');
   renderPagination('registros', rows.length);
@@ -1513,7 +1573,7 @@ function renderDashTable() {
       <td style="font-size:11px">${r.correo||'—'}</td>
       <td>${tipo}</td>
       <td>${gobBadge(r.gobernacion)}</td>
-      <td>${estadoBadge(r.notificacion)}</td>
+      <td>${estadoBadge(r.estado_ctl)}</td>
       <td><button class="btn btn-primary btn-sm" onclick="procesarUno(${JSON.stringify(r.escritura)})"><i class="fas fa-cogs"></i> Procesar</button></td>
     </tr>`;
   }).join('');
@@ -1542,7 +1602,7 @@ function renderPendientes() {
       <td style="font-size:11px">${r.correo||'—'}</td>
       <td>${tipo}</td>
       <td>${gobBadge(r.gobernacion)}</td>
-      <td>${estadoBadge(r.notificacion)}</td>
+      <td>${pagoBadge(r.pago)}</td>
       <td>${docs?`<span class="badge badge-ingresado">${docs}</span>`:'<span style="color:var(--muted)">0</span>'}</td>
       <td><div class="row-actions">
         <button class="btn btn-ghost btn-sm" onclick="verDetalle(${JSON.stringify(r.escritura)})"><i class="fas fa-eye"></i></button>
@@ -1570,14 +1630,16 @@ function renderProcesados() {
   tbody.innerHTML = pageRows.map(r => {
     const draft = BORRADORES[normalizarEscritura(r.escritura)];
     return `<tr>
-      <td class="td-escritura">${r.escritura}</td>
+      <td class="td-escritura"><div class="row-actions">${r.escritura}
+        <button class="btn btn-ghost btn-sm" title="Ver detalle" onclick="verDetalle(${JSON.stringify(r.escritura)})"><i class="fas fa-eye"></i></button>
+      </div></td>
       <td class="mono">${r.nir||'—'}</td>
       <td style="font-size:11px">${r.correo||'—'}</td>
-      <td>${gobBadge(r.gobernacion)}</td>
+      <td>${estadoBadge(r.estado_ctl)}</td>
       <td style="font-size:10px;color:var(--muted)">${r.fecha_proceso||'—'}</td>
       <td>${draft?`<button class="btn btn-secondary btn-sm" onclick="verCorreo('${r.escritura}')"><i class="fas fa-envelope"></i> Ver borrador</button>`:'<span style="color:var(--muted)">—</span>'}</td>
       <td><div class="row-actions">
-        <button class="btn btn-ghost btn-sm" title="Ver detalle" onclick="verDetalle(${JSON.stringify(r.escritura)})"><i class="fas fa-eye"></i></button>
+        
         <button class="btn btn-primary btn-sm" title="Procesar" onclick="procesarUno(${JSON.stringify(r.escritura)})"><i class="fas fa-cogs"></i></button>
       </div></td>
     </tr>`;
@@ -1619,16 +1681,16 @@ async function loadLiqTable(tableName) {
     tbody.innerHTML = pageRows.map(r => {
       const esc = r.escritura || '';
       return `<tr>
+        <button class="btn btn-ghost btn-sm" title="Ver detalle" onclick="verDetalle(${JSON.stringify(esc)})"><i class="fas fa-eye"></i></button>
         <td class="td-escritura">${r.escritura || '—'}</td>
         <td class="mono">${r.nir || '—'}</td>
-        <td style="font-size:11px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.correo || ''}">${r.correo || '—'}</td>
+        <td style="font-size:11px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.correo || ''}">${r.correo || '—'}</td>        
+        <td>${estadoBadge(r.notificacion)}</td>
         <td>${pagoBadge(r.pago)}</td>
         <td>${estadoBadge(r.estado_ctl)}</td>
-        <td>${estadoBadge(r.notificacion)}</td>
         <td>${gobBadge(r.gobernacion)}</td>
         <td style="font-size:10px;color:var(--muted)">${r.fecha_proceso || r.updated_at || '—'}</td>
         <td><div class="row-actions">
-          <button class="btn btn-ghost btn-sm" title="Ver detalle" onclick="verDetalle(${JSON.stringify(esc)})"><i class="fas fa-eye"></i></button>
           <button class="btn btn-primary btn-sm" title="Procesar" onclick="procesarUno(${JSON.stringify(esc)})"><i class="fas fa-cogs"></i></button>
         </div></td>
       </tr>`;
@@ -1872,12 +1934,38 @@ function filtrarPorGob(gob) {
   if (f) f.value = gob;
   renderTable();
 }
-function eliminarRegistro(esc) {
-  if (!confirm(`Â¿Eliminar escritura ${esc}?`)) return;
-  REGISTROS = REGISTROS.filter(r => r.escritura !== esc);
-  delete BORRADORES[esc];
-  actualizarUI();
-  showNotif(`Escritura ${esc} eliminada`, 'info');
+async function eliminarRegistro(esc) {
+  // Opcional: Confirmación de seguridad antes de proceder
+  if (!confirm(`¿Estás seguro de que deseas eliminar permanentemente el registro ${esc}?`)) {
+    return false;
+  }
+
+  try {
+    // 1. Petición al endpoint de eliminación (usualmente DELETE)
+    const res = await fetch(`/api/liq/${encodeURIComponent(esc)}`, {
+      method: 'DELETE',
+    });
+
+    if (!res.ok) {
+      const err = await res.text();
+      throw new Error(`${res.status} ${err}`);
+    }
+
+    // 2. Filtrar el array local para remover el registro eliminado de la memoria
+    REGISTROS = REGISTROS.filter(r => normalizarEscritura(r.escritura) !== normalizarEscritura(esc));
+
+    // 3. Recargar estadísticas globales y refrescar la interfaz
+    await fetchLiqStats();
+    actualizarUI();
+    
+    showNotif(`Registro ${esc} eliminado correctamente`, 'success');
+    return true;
+
+  } catch (e) {
+    console.warn('Error eliminando registro:', e);
+    showNotif(`No se pudo eliminar el registro ${esc}`, 'error');
+    return false;
+  }
 }
 
 async function procesarUno(esc) {
@@ -1895,6 +1983,7 @@ async function procesarUno(esc) {
   const docs = DOCUMENTOS[escNorm] || [];
 
   // generar borrador siempre antes de enviar al backend real
+  const pedirTabla = debePedirTablaDestino();
   await procesarRegistro(reg);
 
   // ver si alguno es tipo recibo
@@ -1922,12 +2011,14 @@ async function procesarUno(esc) {
       estado_ctl: reg.estado_ctl,
       fecha_proceso: reg.fecha_proceso,
     });
-    const targetTable = askTargetLiqTable('liq_2026');
-    if (targetTable && normalizar(reg.pago) === 'ingresado' && normalizar(reg.notificacion).includes('enviado') && !normalizar(reg.estado_ctl).includes('pend')) {
-      const moved = await moveRegistroATabla(escNorm, targetTable);
-      if (moved) {
-        showNotif(`Escritura ${escNorm} movida a ${targetTable}`, 'success');
-        return;
+    if (pedirTabla) {
+      const targetTable = askTargetLiqTable('liq_2026');
+      if (targetTable && normalizar(reg.pago) === 'ingresado' && normalizar(reg.notificacion).includes('enviado') && !normalizar(reg.estado_ctl).includes('pend')) {
+        const moved = await moveRegistroATabla(escNorm, targetTable);
+        if (moved) {
+          showNotif(`Escritura ${escNorm} movida a ${targetTable}`, 'success');
+          return;
+        }
       }
     }
   } catch (e) {
@@ -1977,11 +2068,7 @@ function verDetalle(esc) {
     <div class="detail-item">
       <div class="detail-key">Gobernación</div>
       <div class="detail-val"><select class="form-select" id="detail-gobernacion"><option value="">— sin gobernación —</option><option value="cundinamarca" ${normalizar(reg.gobernacion||'')==='cundinamarca'?'selected':''}>Cundinamarca</option><option value="bolivar" ${normalizar(reg.gobernacion||'')==='bolivar'?'selected':''}>Bolívar</option><option value="tolima" ${normalizar(reg.gobernacion||'')==='tolima'?'selected':''}>Tolima</option><option value="boyaca" ${normalizar(reg.gobernacion||'')==='boyaca'?'selected':''}>Boyacá</option><option value="santander" ${normalizar(reg.gobernacion||'')==='santander'?'selected':''}>Santander</option><option value="atlantico" ${normalizar(reg.gobernacion||'')==='atlantico'?'selected':''}>Atlántico</option><option value="antioquia" ${normalizar(reg.gobernacion||'')==='antioquia'?'selected':''}>Antioquia</option><option value="magdalena" ${normalizar(reg.gobernacion||'')==='magdalena'?'selected':''}>Magdalena</option></select></div>
-    </div>    
-    <div class="detail-item">
-      <div class="detail-key">Ruta Documento</div>
-      <div class="detail-val"><input class="form-input" id="detail-ruta_documento" value="${reg.ruta_documento||''}" placeholder="Ruta del documento..."></div>
-    </div>
+    </div>        
     <div class="detail-item">
       <div class="detail-key">Fecha Proceso</div>
       <div class="detail-val"><input class="form-input" id="detail-fecha_proceso" value="${reg.fecha_proceso||''}" readonly></div>
@@ -1993,7 +2080,7 @@ function verDetalle(esc) {
   docsEl.innerHTML = docs.length ? docs.map(d => `
     <div class="doc-item">
       <div class="doc-info">
-        <span class="doc-icon">${d.type==='pdf'?'':'<span class="doc-icon">ðŸ“Ž</span>'}</span>
+        <span class="doc-icon">${d.type==='pdf'?'':'<span class="doc-icon">-</span>'}</span>
         <div><div class="doc-name">${d.name}</div><div class="doc-size">${d.size}</div></div>
       </div>
     </div>
@@ -2107,7 +2194,7 @@ async function updateRegistroOnServer(esc, payload) {
   const reg = REGISTROS.find(r => String(r.escritura) === String(esc));
   if (!reg) throw new Error(`No se encontro registro ${esc}`);
 
-  const allowed = ['escritura','nir','correo','notificacion','pago','estado_ctl','gobernacion','devolucion','escritura_str','ruta_documento'];
+  const allowed = ['escritura','nir','correo','notificacion','pago','estado_ctl','gobernacion','devolucion','escritura_str'];
   const body = Object.fromEntries(Object.entries(payload).filter(([k]) => allowed.includes(k)));
 
   const response = await fetch(`/api/liq/${encodeURIComponent(esc)}`, {
@@ -2141,7 +2228,6 @@ async function guardarDetalleActual(esc, extra = {}) {
     throw new Error('Escritura duplicada');
   }
 
-  const rutaDocInput = document.getElementById('detail-ruta_documento');
   const payload = {
     escritura: escrituraFinal,
     nir: document.getElementById('detail-nir').value.trim(),
@@ -2150,7 +2236,6 @@ async function guardarDetalleActual(esc, extra = {}) {
     pago: normalizar(document.getElementById('detail-pago').value || reg.pago),
     estado_ctl: normalizar(document.getElementById('detail-estado_ctl').value || reg.estado_ctl),
     gobernacion: document.getElementById('detail-gobernacion').value || reg.gobernacion || '',
-    ruta_documento: rutaDocInput ? rutaDocInput.value.trim() : (reg.ruta_documento || ''),
     ...extra,
   };
 
@@ -2204,7 +2289,6 @@ async function guardarNuevoRegistro(procesar = false) {
     pago: document.getElementById('add-pago').value,
     estado_ctl: document.getElementById('add-estado').value,
     gobernacion: document.getElementById('add-gob').value,
-    ruta_documento: document.getElementById('add-ruta')?.value.trim() || '',
     observaciones: document.getElementById('add-observaciones')?.value.trim() || '',
     fecha_proceso: null,
   };
@@ -2464,7 +2548,7 @@ async function handleExcelFile(file) {
 
 async function cargarRegistrosDelServidor() {
   try {
-    const response = await fetch('/api/liq/all?limit=10000');
+    const response = await fetch('/api/liq/all?limit=1000');
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
@@ -2492,7 +2576,7 @@ function parseCsv(text) {
   const colMap = {
     'escritura': 'escritura', 'nir': 'nir', 'correo': 'correo',
     'pago': 'pago', 'estado_ctl': 'estado_ctl', 'notificacion': 'notificacion',
-    'gobernacion': 'gobernacion', 'ruta_documento': 'ruta_documento'
+    'gobernacion': 'gobernacion'
   };
   let importados = 0;
   for (let i = 1; i < lines.length; i++) {
@@ -2549,8 +2633,8 @@ function renderImportPreview() {
 // ================================================================
 function exportarCSV() {
   const rows = getFiltered();
-  const header = 'escritura,nir,correo,pago,estado_ctl,notificacion,gobernacion,ruta_documento,fecha_proceso';
-  const csv = [header, ...rows.map(r=>[r.escritura,r.nir,r.correo,r.pago,r.estado_ctl,r.notificacion,r.gobernacion,r.ruta_documento,r.fecha_proceso].map(v=>v||'').join(','))].join('\n');
+  const header = 'escritura,nir,correo,pago,estado_ctl,notificacion,gobernacion, fecha_proceso';
+  const csv = [header, ...rows.map(r=>[r.escritura,r.nir,r.correo,r.pago,r.estado_ctl,r.notificacion,r.gobernacion,r.fecha_proceso].map(v=>v||'').join(','))].join('\n');
   const blob = new Blob([csv], {type:'text/csv'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -2979,10 +3063,15 @@ async function fetchServerData() {
               estado_ctl: r.estado_ctl || r.estado || '',
               notificacion: r.notificacion || '',
               gobernacion: r.gobernacion || r.governacion || '',
-              ruta_documento: r.ruta_documento || r.ruta || '',
               fecha_proceso: r.fecha_proceso || r.updated_at || null,
               tabla_origen: tableName
             };
+            console.log(
+              "Tabla:",
+              tableName,
+              "Registros:",
+              rows.length
+            );
             if (normalized.escritura && !collected.some(item => normalizarEscritura(item.escritura) === normalizarEscritura(normalized.escritura))) {
               collected.push(normalized);
             }
@@ -2992,8 +3081,14 @@ async function fetchServerData() {
         console.warn(`No se pudo cargar ${tableName}:`, e.message);
       }
     }
+    console.log(
+      "REGISTROS cargados:",
+      collected.length
+    );
 
     REGISTROS = collected;
+    console.log(REGISTROS);
+    await cargarDashboardStatus();
     actualizarUI();
     renderCurrentView();
   } catch (e) {
@@ -3010,7 +3105,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // Cargar datos del servidor
   fetchServerData();
 });
-fetchServerData();
 </script>
 </body>
 </html>

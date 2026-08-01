@@ -9,12 +9,16 @@ import base64
 import smtplib
 from email.message import EmailMessage
 import pandas as pd
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, Response, UploadFile, File
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
-from repositories.liq_repository import LiqRepository
+import logging
+
+# Silenciar las peticiones HTTP del logger de acceso de uvicorn
+logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
 from services.workflow_service import WorkflowService
+
 load_dotenv()
 try:
     # Intenta importación relativa (cuando se usa como paquete)
@@ -22,10 +26,6 @@ try:
         insert_log,
         get_supabase,
         check_table_exists,
-        insert_certificado,
-        update_certificado_estado,
-        get_certificados_por_usuario,
-        insert_recibo,
         guardar_descarga,
         obtener_descargas_por_escritura,
         obtener_descargas_pendientes_de_envio,
@@ -45,11 +45,6 @@ except ImportError:
         insert_log,
         get_supabase,
         check_table_exists,
-        insert_certificado,
-        update_certificado_estado,
-        get_certificados_por_usuario,
-        insert_recibo,
-        guardar_descarga,
         obtener_descargas_por_escritura,
         obtener_descargas_pendientes_de_envio,
         marcar_descarga_como_enviada,
@@ -57,17 +52,9 @@ except ImportError:
         import_pagos_from_rows,
         import_pagos_consolidado_from_rows,
     )
-    from database.supabase_client import insert_liq_row, update_liq_row, get_pending_liq, update_liq_estado_by_escritura
-    from database.supabase_client import get_liq_stats
-    from database.supabase_client import get_all_liq, get_processed_liq
-    from database.supabase_client import move_liq_to_table, export_liq_to_excel
-    from database.supabase_client import get_table_rows
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(APP_DIR, "static")
-HTML_FILE = os.path.join(STATIC_DIR, "notaria_app.html")
-if not os.path.exists(HTML_FILE):
-    HTML_FILE = os.path.join(APP_DIR, "notaria_app.html")
 SQL_SCHEMA_FILE = Path(APP_DIR, "supabase_schema_from_excel.sql")
 
 app = FastAPI()
@@ -80,11 +67,13 @@ JOBS = {}  # job_id -> {"status": "running|done|error", "logs": [str], "returnco
 def _append(job_id: str, line: str):
     JOBS[job_id]["logs"].append(line.rstrip())
 
+
 def load_schema_sql() -> str:
     """Carga el archivo de esquema SQL."""
     if not SQL_SCHEMA_FILE.exists():
         raise RuntimeError(f"No se encontró el archivo de esquema: {SQL_SCHEMA_FILE}")
     return SQL_SCHEMA_FILE.read_text(encoding="utf-8")
+
 
 def _apply_schema_sql(db_url: str, sql: str) -> None:
     """Aplica DDL SQL directamente a PostgreSQL."""
@@ -184,72 +173,11 @@ def _run_script_job(job_id: str, script_name: str, args: list = None):
         JOBS[job_id]["status"] = "error"
         _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
 
-@app.get('/api/dashboard/status')
-def dashboard_status():
-    try:
-        repo = LiqRepository()
-
-        pendientes_certificados = len(
-            repo.certificados_pendientes()
-        )
-        procesando = len(
-            repo.certificados_procesando()
-        )
-        total = (
-            repo.supabase
-            .table('liq')
-            .select('*', count='exact')
-            .execute()
-        )
-        pendientes_recibos = (
-            repo.supabase
-            .table('liq')
-            .select('*', count='exact')
-            .eq('notificacion', 'pendiente')
-            .execute()
-        )
-        recibos_enviados = (
-            repo.supabase
-            .table('liq')
-            .select('*', count='exact')
-            .eq('notificacion', 'enviado')
-            .execute()
-        )
-        certificados_enviados = (
-            repo.supabase
-            .table('liq')
-            .select('*', count='exact')
-            .eq('estado_ctl', 'certificado')
-            .execute()
-        )
-        errores = (
-            repo.supabase
-            .table('logss')
-            .select('*', count='exact')
-            .eq('estado', 'error')
-            .execute()
-        )
-
-        return {
-            'total_registros': total.count or 0,
-            'pendientes_certificados': pendientes_certificados,
-            'procesando': procesando,
-            'recibos_pendientes': pendientes_recibos.count or 0,
-            'recibos_enviados': recibos_enviados.count or 0,
-            'certificados_enviados': certificados_enviados.count or 0,
-            'errores': errores.count or 0
-        }
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Error al obtener estado del dashboard: {str(e)}"
-        )
-
 @app.get("/", response_class=HTMLResponse)
 def home():
-    if not os.path.exists(HTML_FILE):
-        raise HTTPException(status_code=404, detail="No se encontró la interfaz principal")
-    with open(HTML_FILE, "r", encoding="utf-8") as f:
+    # Carga tu UI
+    html_path = os.path.join(STATIC_DIR, "notaria_app.html")
+    with open(html_path, "r", encoding="utf-8") as f:
         return f.read()
 
 @app.post("/api/descargas/certificados/start")
@@ -315,7 +243,7 @@ def listar_pending(limit: int = 10000, page: int = 1, sort_by: str = 'escritura'
         if not get_supabase():
             raise HTTPException(status_code=503, detail="Supabase no configurado. Verifique SUPABASE_URL y SUPABASE_KEY en .env")
         res = get_pending_liq(limit=limit, page=page, sort_by=sort_by, desc=desc)
-        return res.data
+        return res.data if hasattr(res, "data") else res
     except Exception as e:
         insert_log("consulta_liq", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
@@ -335,18 +263,44 @@ def liq_stats():
             pass
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.get("/api/dashboard/status")
+def dashboard_status():
+    """Retorna un resumen del estado del sistema y tareas para el Dashboard."""
+    try:
+        # Reutilizamos las estadísticas de liquidaciones que ya tienes programadas
+        stats = get_liq_stats()
+    except Exception:
+        stats = {"total": 0, "liq": 0, "liq_2025": 0, "liq_2026": 0}
+        
+    # Contamos de forma rápida cuántas tareas en background están activas
+    active_jobs = sum(1 for j in JOBS.values() if j.get("status") in ["running", "queued"])
+
+    return {
+        "status": "online",
+        "database_connected": get_supabase() is not None,
+        "active_background_jobs": active_jobs,
+        "stats": stats
+    }
+
 @app.get("/api/liq/all")
-def liq_all(limit: int = 10000, page: int = 1, sort_by: str = 'updated_at', desc: bool = True):
+def liq_all(limit: int = 1000, page: int = 1, sort_by: str = 'updated_at', desc: bool = True):
     try:
         if not get_supabase():
             raise HTTPException(status_code=503, detail="Supabase no configurado. Verifique SUPABASE_URL y SUPABASE_KEY en .env")
         # Limitar el tamaño de página para evitar rangos excesivos en Supabase.
         max_limit = min(max(limit, 1), 10000)
         res = get_all_liq(limit=max_limit, page=max(page, 1), sort_by=sort_by, desc=desc)
-        return res.data
+        return res.data if hasattr(res, "data") else res
     except Exception as e:
         insert_log("consulta_liq_all", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    favicon_path = os.path.join(STATIC_DIR, "favicon.ico")
+    if os.path.exists(favicon_path):
+        return FileResponse(favicon_path)
+    return Response(status_code=204)
 
 @app.post("/api/liq")
 def create_liq_row(body: dict):
@@ -354,7 +308,8 @@ def create_liq_row(body: dict):
         if not get_supabase():
             raise HTTPException(status_code=503, detail="Supabase no configurado. Verifique SUPABASE_URL y SUPABASE_KEY en .env")
         result = insert_liq_row(body)
-        return {"status": "ok", "inserted": result.data}
+        data = result.data if hasattr(result, "data") else result
+        return {"status": "ok", "inserted": data}
     except Exception as e:
         insert_log("insert_liq", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
@@ -365,7 +320,8 @@ def patch_liq_row(escritura: str, body: dict):
         if not get_supabase():
             raise HTTPException(status_code=503, detail="Supabase no configurado. Verifique SUPABASE_URL y SUPABASE_KEY en .env")
         result = update_liq_row(escritura, body)
-        return {"status": "ok", "updated": result.data}
+        data = result.data if hasattr(result, "data") else result
+        return {"status": "ok", "updated": data}
     except Exception as e:
         insert_log("update_liq", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
@@ -376,7 +332,7 @@ def liq_processed(limit: int = 10000, page: int = 1, sort_by: str = 'fecha_proce
         if not get_supabase():
             raise HTTPException(status_code=503, detail="Supabase no configurado. Verifique SUPABASE_URL y SUPABASE_KEY en .env")
         res = get_processed_liq(limit=limit, page=page, sort_by=sort_by, desc=desc)
-        return res.data
+        return res.data if hasattr(res, "data") else res
     except Exception as e:
         insert_log("consulta_liq_processed", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
@@ -391,7 +347,7 @@ def liq_table(table_name: str, limit: int = 1000, page: int = 1, sort_by: str = 
         if not get_supabase():
             raise HTTPException(status_code=503, detail="Supabase no configurado. Verifique SUPABASE_URL y SUPABASE_KEY en .env")
         res = get_table_rows(table_name, limit=limit, page=page, sort_by=sort_by, desc=desc)
-        return res.data
+        return res.data if hasattr(res, "data") else res
     except HTTPException:
         raise
     except Exception as e:
@@ -402,7 +358,8 @@ def liq_table(table_name: str, limit: int = 1000, page: int = 1, sort_by: str = 
 def mark_escritura(escritura: str, estado: str, activity_type: str = None):
     try:
         res = update_liq_estado_by_escritura(escritura, estado, activity_type=activity_type)
-        return {"status": "ok", "updated": res.data}
+        data = res.data if hasattr(res, "data") else res
+        return {"status": "ok", "updated": data}
     except Exception as e:
         insert_log("update_liq", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
@@ -451,23 +408,11 @@ def obtener_certificado(cert_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 # --- agrega estas funciones/endpoint a tu app.py ---
-
-def _run_envio_recibos_job(job_id: str):
-    try:
-        JOBS[job_id]["status"] = "running"
-        workflow = WorkflowService()
-        workflow.ejecutar_recibos()
-        JOBS[job_id]["returncode"] = 0
-        JOBS[job_id]["status"] = "done"
-    except Exception as e:
-        JOBS[job_id]["status"] = "error"
-        _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
-
 @app.post("/api/envios/recibos/start")
 def start_envio_recibos():
     job_id = str(uuid.uuid4())
     JOBS[job_id] = {"status": "queued", "logs": [], "returncode": None}
-    t = threading.Thread(target=_run_envio_recibos_job, args=(job_id,), daemon=True)
+    t = threading.Thread(target=_run_script_job, args=(job_id, 'envio_recibos.py'), daemon=True)
     t.start()
     return {"job_id": job_id}
 
@@ -501,64 +446,6 @@ def start_envio_recibo_unico(body: dict):
             )
             for line in proc.stdout:
                 _append(job_id, line)
-            proc.wait()
-            JOBS[job_id]["returncode"] = proc.returncode
-            JOBS[job_id]["status"] = "done" if proc.returncode == 0 else "error"
-        except Exception as e:
-            JOBS[job_id]["status"] = "error"
-            _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
-
-    t = threading.Thread(target=_run_unico, args=(job_id, body), daemon=True)
-    t.start()
-    return {"job_id": job_id}
-
-def _run_envio_certificados_job(job_id: str):
-    try:
-        JOBS[job_id]["status"] = "running"
-        workflow = WorkflowService()
-        workflow.ejecutar_envio_certificados()
-        JOBS[job_id]["returncode"] = 0
-        JOBS[job_id]["status"] = "done"
-    except Exception as e:
-        JOBS[job_id]["status"] = "error"
-        _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
-
-@app.post("/api/envios/certificados/start")
-def start_envio_certificados():
-    job_id = str(uuid.uuid4())
-    JOBS[job_id] = {"status": "queued", "logs": [], "returncode": None}
-    t = threading.Thread(target=_run_envio_certificados_job, args=(job_id,), daemon=True)
-    t.start()
-    return {"job_id": job_id}
-
-@app.post("/api/envios/certificados/unico/start")
-def start_envio_certificado_unico(body: dict):
-    if not isinstance(body, dict) or not body.get("escritura"):
-        raise HTTPException(status_code=400, detail="Escritura es obligatoria")
-
-    job_id = str(uuid.uuid4())
-    JOBS[job_id] = {"status": "queued", "logs": [], "returncode": None}
-
-    def _run_unico(job_id, payload):
-        try:
-            JOBS[job_id]["status"] = "running"
-            import json, tempfile
-            tf = tempfile.NamedTemporaryFile(delete=False, suffix=".json", dir=APP_DIR, mode='w', encoding='utf-8')
-            json.dump(payload, tf, ensure_ascii=False)
-            tf.close()
-
-            script_path = os.path.join(APP_DIR, "envio_certificados.py")
-            proc = subprocess.Popen(
-                [sys.executable, script_path, "--single", tf.name],
-                cwd=APP_DIR,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                bufsize=1,
-            )
-            for line in proc.stdout:
-                _append(job_id, line)
-
             proc.wait()
             JOBS[job_id]["returncode"] = proc.returncode
             JOBS[job_id]["status"] = "done" if proc.returncode == 0 else "error"
@@ -656,7 +543,6 @@ async def import_excel_file(file: UploadFile = File(...), table: str = "liq"):
     except Exception as e:
         insert_log("import_excel_error", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=f"Error al procesar archivo: {str(e)}")
-
 # ========================
 # NUEVOS ENDPOINTS PARA DESCARGAS Y ENVÍOS
 # ========================
@@ -935,4 +821,3 @@ def download_liq_backup():
     except Exception as e:
         insert_log('download_liq_error', str(e), 'sistema', 'error')
         raise HTTPException(status_code=500, detail=str(e))
-    
