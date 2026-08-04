@@ -1,10 +1,6 @@
-from pathlib import Path
-import re
-
 from repositories.liq_repository import LiqRepository
-
 from templates.estados import Notificacion
-from database.settings import DOWNLOADS_RECIBOS
+from services.downloads_service import DownloadsService
 
 class RecibosService:
 
@@ -32,29 +28,8 @@ class RecibosService:
 
         ).execute()
     
-    def buscar_archivos_recibo(
-            self,
-            escritura
-    ):
-        carpeta = Path("C:\\descargas\\recibos")
-        escritura_str = str(escritura)
-        # Busca el número exacto no pegado a otros dígitos
-        patron = re.compile(rf'(?<!\d){re.escape(escritura_str)}(?!\d)')
-        
-        archivos = []
-        # Buscar en la raíz
-        for p in carpeta.iterdir():
-            if p.is_file() and patron.search(p.name):
-                archivos.append(p)
-        
-        # Si no encuentra en la raíz, buscar en subcarpetas
-        if not archivos:
-            for sub in carpeta.iterdir():
-                if sub.is_dir():
-                    for p in sub.iterdir():
-                        if p.is_file() and patron.search(p.name):
-                            archivos.append(p)             
-        return archivos
+    def buscar_archivos_recibo(self, escritura):
+        return DownloadsService.buscar_archivos(escritura, tipo="recibo")
         
     def marcar_error(
         self,

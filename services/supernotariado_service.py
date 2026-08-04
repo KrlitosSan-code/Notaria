@@ -1,6 +1,7 @@
 import re
+import time
 
-from database.settings import DOWNLOADS_DIR
+from services.downloads_service import DownloadsService
 
 
 class SupernotariadoService:
@@ -123,6 +124,7 @@ class SupernotariadoService:
             return[]      
         
         rutas_guardadas = []
+        download_timeout_ms = 300000
         
         for i in range(total):
         
@@ -135,28 +137,48 @@ class SupernotariadoService:
                 return[]
         
             matricula = matriculas[i]
-        
-            with page.expect_download() as descarga:
-        
-                botones.nth(i).click()
-        
-            archivo = descarga.value
-        
-            destino = (
-                DOWNLOADS_DIR
-                / f"{escritura} Matricula {matricula}.pdf"
-            )
-        
-            archivo.save_as(
-                str(destino)
-            )
-        
-            rutas_guardadas.append(
-                str(destino)
-            )        
-        
-        print(
-            f"Guardado: {destino}"
-        )
-        
+            started_at = time.time()
+            download = None
+
+            try:
+                download = page.wait_for_event("download", timeout=download_timeout_ms)
+            except Exception:
+                download = None
+
+            if download is None:
+                candidatos = DownloadsService.buscar_archivos_recientes(started_at, tipo="certificado")
+                if candidatos:
+                    destino = DownloadsService.mover_archivo_a_destino(
+                        candidatos[0],
+                        escritura=escritura,
+                        matricula=matricula,
+                        tipo="certificado",
+                    )
+                    rutas_guardadas.append(str(destino))
+                    continue
+
+            if download is not None:
+                destino = DownloadsService.guardar_descarga(
+                    download=download,
+                    escritura=escritura,
+                    matricula=matricula,
+                    tipo="certificado",
+                )
+                rutas_guardadas.append(str(destino))
+                continue
+
+            botones.nth(i).click()
+            time.sleep(2)
+            candidatos = DownloadsService.buscar_archivos_recientes(started_at, tipo="certificado")
+            if candidatos:
+                destino = DownloadsService.mover_archivo_a_destino(
+                    candidatos[0],
+                    escritura=escritura,
+                    matricula=matricula,
+                    tipo="certificado",
+                )
+                rutas_guardadas.append(str(destino))
+                continue
+
+            print(f"No se pudo localizar la descarga para {escritura} - {matricula}")
         return rutas_guardadas

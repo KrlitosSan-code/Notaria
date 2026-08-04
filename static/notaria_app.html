@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
   <!-- Font Awesome icons -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
-  
+<link rel="icon" type="image/x-icon" href="/static/favicon.ico"> 
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -56,6 +56,10 @@
       <div class="sidebar-item" onclick="setView('liq2026', this); closeSidebarOnMobile()">
         <span class="icon"><i class="fa fa-table"></i></span><span class="label">liq_2026</span>
         <span class="sidebar-count" id="sb-liq2026">0</span>
+      </div>
+      <div class="sidebar-item" onclick="setView('pagos2026', this); closeSidebarOnMobile()">
+        <span class="icon"><i class="fa fa-money-check-alt"></i></span><span class="label">Pagos 2026</span>
+        <span class="sidebar-count" id="sb-pagos2026">0</span>
       </div>
       <div class="sidebar-item" onclick="setView('consolidado', this); closeSidebarOnMobile()">
         <span class="icon"><i class="fa fa-layer-group"></i></span><span class="label">Consolidado</span>
@@ -238,7 +242,7 @@
         <div class="search-box">
           <input type="text" placeholder="Filtro:" id="search-pendientes" oninput="renderPendientes()">
         </div>
-        <select class="select-filter" id="filter-pago" onchange="renderPendientes()">
+        <select class="select-filter" id="filter-pago-pendientes" onchange="renderPendientes()">
           <option value="">Pagos</option>
           <option value="pendiente">Pendiente</option>
           <option value="ingresado">Ingresado</option>
@@ -272,7 +276,7 @@
         <div class="search-box">
           <input type="text" placeholder="Filtro:" id="search-procesados" oninput="renderProcesados()">
         </div>
-        <select class="select-filter" id="filter-estado" onchange="renderProcesados()">
+        <select class="select-filter" id="filter-estado-procesados" onchange="renderProcesados()">
           <option value="">Estados</option>
           <option value="pendiente">Pendiente</option>
           <option value="enviado">Enviado</option>
@@ -337,6 +341,40 @@
       <div class="pagination-bar" id="pagination-liq2026"></div>
     </div>
 
+    <!-- PAGOS 2026 -->
+    <div id="view-pagos2026" class="view fade-in">
+      <div class="section-title">Validación de Pagos 2026 <i class="fa-solid fa-money-check-alt"></i></div>
+      <div class="stats-row" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+        <div class="stat-card">
+          <div class="stat-label">Total Faltante</div>
+          <div class="stat-value" id="stat-pagos2026-faltante">$0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Sobrante</div>
+          <div class="stat-value" id="stat-pagos2026-sobrante">$0</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="text" placeholder="Buscar escritura..." id="search-pagos2026" oninput="renderPagos2026()">
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="abrirModalActa()">+ Registrar acta <i class="fa fa-plus"></i></button>
+        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('actas-file-input').click()"><i class="fa fa-file-excel"></i> Importar actas (Excel/CSV)</button>
+        <input type="file" id="actas-file-input" accept=".xlsx,.xls,.xlsm,.csv" style="display:none" onchange="importarActasFile(this)">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Escritura</th><th>Vr. Beneficencia</th><th>Vr. Registro</th><th>Total</th>
+              <th>Pagado (actas)</th><th>Faltante</th><th>Sobrante</th><th>Fecha proyectada de pago</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="pagos2026-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
     <!-- CONSOLIDADO -->
     <div id="view-consolidado" class="view fade-in">
       <div class="section-title">Consolidado por Tablas <i class="fa-solid fa-layer-group"></i></div>
@@ -378,64 +416,11 @@
     </div>
 
     <!-- PENDIENTES RECIBO -->
-     <div id="view-pendientes-recibo" class="view fade-in">
-      <div class="section-title">Pen. Recibo</div>
-
-      <div class="toolbar">
-        <div class="search-box">
-          <input type="text" placeholder="Filtro: " id="search-input" oninput="renderTable()">
-        </div>
-        <select class="select-filter" id="filter-estado" onchange="renderTable()">
-          <option value="">Todos los estados</option>
-          <option value="pendiente">Pendiente</option>
-          <option value="enviado">Enviado</option>
-          <option value="procesando">Procesando</option>
-        </select>
-        <select class="select-filter" id="filter-pago" onchange="renderTable()">
-          <option value="">Todos los pagos</option>
-          <option value="ingresado">Ingresado</option>
-          <option value="pendiente">Pendiente</option>
-        </select>
-        <select class="select-filter" id="filter-notificacion" onchange="renderTable()">
-          <option value="">Todas las notificaciones</option>
-          <option value="enviado">Enviado</option>
-          <option value="pendiente">Pendiente</option>
-        </select>
-        <select class="select-filter" id="filter-gob" onchange="renderTable()">
-          <option value="">Todas las gobernaciones</option>
-        </select>
-        <button class="btn btn-secondary btn-sm" onclick="limpiarFiltros()"><i class="fa-solid fa-feather"></i> Limpiar</button>
-        <button class="btn btn-primary btn-sm" onclick="exportarCSV()"><i class="fa-solid fa-upload"></i> Exportar</button>
-      </div>
-
-      <div class="table-wrap">
-        <div class="table-header-bar">
-          <div class="table-title-sm" id="table-count-label">0 registros</div>
-          <div style="display:flex;gap:6px;">
-            <button class="btn btn-ghost btn-sm" onclick="seleccionarTodos()"><i class="fas fa-check-square"></i> Seleccionar todos</button>
-            <button class="btn btn-warning btn-sm" onclick="procesarSeleccionados()"><i class="fas fa-cogs"></i> Procesar seleccionados</button>
-          </div>
-        </div>
-        <table>
-          <thead>
-            <tr>
-              <th style="width:36px"><input type="checkbox" id="chk-all" onchange="toggleAll(this)"></th>
-              <th onclick="sortBy('escritura')">Escritura</th>
-              <th onclick="sortBy('nir')">NIR</th>
-              <th>Correo</th>
-              <th onclick="sortBy('pago')">Pago</th>
-              <th onclick="sortBy('estado_ctl')">Estado CTL</th>
-              <th>Notificación</th>
-              <th onclick="sortBy('gobernacion')">Gobernación</th>
-              <th>Documentos</th>
-              <th>Fecha Proceso</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody id="main-table-body"></tbody>
-        </table>
-      </div>
-      <div class="pagination-bar" id="pagination-pendientes-recibo"></div>
+     <div id="view-pendientes-recibo" class="view fade-in" style="display:none">
+      <!-- Vista huérfana eliminada: duplicaba los IDs de 'Registros' (search-input, filter-estado,
+           filter-pago, filter-notificacion, filter-gob, chk-all, table-count-label, main-table-body)
+           y no era alcanzable desde el menú lateral. Si se necesita una vista real de "recibos
+           pendientes", debe construirse con IDs propios, como se hizo con Pagos 2026. -->
     </div>
 
     
@@ -641,6 +626,102 @@
   </div>
 </div>
 
+<!-- MODAL: NUEVA ACTA (Pagos 2026) -->
+<div class="modal-overlay" id="modal-acta">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title"><i class="fa fa-plus"></i> Registrar Acta</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-acta')"><i class="fa fa-close"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Escritura *</label>
+          <input class="form-input" id="acta-escritura" placeholder="1234">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Número de Acta</label>
+          <input class="form-input" id="acta-numero" placeholder="6633">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipo de Depósito *</label>
+          <select class="form-select" id="acta-tipo">
+            <option value="Beneficencia">Beneficencia</option>
+            <option value="Registro Instrumentos Publicos">Registro Instrumentos Publicos</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Valor Acta *</label>
+          <input class="form-input" id="acta-valor" type="number" placeholder="264400">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha Acta</label>
+          <input class="form-input" id="acta-fecha" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Radicado</label>
+          <input class="form-input" id="acta-radicado" placeholder="202503496">
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Cliente</label>
+          <input class="form-input" id="acta-cliente" placeholder="Nombre del cliente">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-acta')"><i class="fa fa-times"></i></button>
+      <button class="btn btn-primary" onclick="guardarActa()"><i class="fa fa-save"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DETALLE PAGO 2026 -->
+<div class="modal-overlay" id="modal-pago2026">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="pago2026-title">Escritura</div>
+        <div class="modal-sub">Match contra actas registradas</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-pago2026')"><i class="fa fa-close"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Vr. Beneficencia (a cobrar)</label>
+          <input class="form-input" id="pago2026-vrben" type="number">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Vr. Registro (a cobrar)</label>
+          <input class="form-input" id="pago2026-vrreg" type="number">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha proyectada de pago</label>
+          <input class="form-input" id="pago2026-fecha" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Observaciones</label>
+          <input class="form-input" id="pago2026-obs">
+        </div>
+      </div>
+      <div id="pago2026-resumen" style="margin:14px 0;padding:12px;border-radius:8px;background:var(--bg-soft,#f5f7fa);font-size:13px"></div>
+      <div class="section-title" style="font-size:13px;margin-top:10px">Actas registradas</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Acta</th><th>Fecha</th><th>Tipo Depósito</th><th>Valor</th></tr></thead>
+          <tbody id="pago2026-actas-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-pago2026')"><i class="fa fa-times"></i></button>
+      <button class="btn btn-primary" onclick="guardarPago2026()"><i class="fa fa-save"></i></button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL: LOG PROCESAMIENTO -->
 <div class="modal-overlay" id="modal-proceso">
   <div class="modal" style="max-width:560px">
@@ -778,6 +859,7 @@ function renderCurrentView() {
   else if (currentView === 'registros') renderTable();
   else if (currentView === 'liq2025') renderLiqTable('liq_2025');
   else if (currentView === 'liq2026') renderLiqTable('liq_2026');
+  else if (currentView === 'pagos2026') renderPagos2026();
   else if (currentView === 'consolidado') renderConsolidado();
   else if (currentView === 'backup') renderBackupView();
   else if (currentView === 'recibos') renderPendientesRecibo();
@@ -866,7 +948,7 @@ function getFiltered() {
     const pago = normalizar(r.pago);
     const notificacion = normalizar(r.notificacion);
     const estado_ctl = normalizar(r.estado_ctl);
-    return pago === 'pendiente' && estado_ctl === 'pendiente';
+    return notificacion !== 'enviado' || pago !== 'ingresado' || estado_ctl !== 'enviado';
   });
 
   // Búsqueda EXACTA por Escritura, NIR o Correo
@@ -894,15 +976,12 @@ function getFiltered() {
 function getFilteredPendientes() {
   const qEl = document.getElementById('search-pendientes') || { value: '' };
   const q = String(qEl.value || '').trim().toLowerCase();
-  const fE = (document.getElementById('filter-estado') || {value:''}).value;
-  const fP = (document.getElementById('filter-pago') || {value:''}).value;
-  const fN = (document.getElementById('filter-notificacion') || {value:''}).value;
-  const fG = (document.getElementById('filter-gob') || {value:''}).value;
+  const fP = (document.getElementById('filter-pago-pendientes') || {value:''}).value;
   let rows = REGISTROS.filter(r => {
     const notificacion = normalizar(r.notificacion);
     const pago = normalizar(r.pago);
     const estado_ctl = normalizar(r.estado_ctl);
-    return notificacion === 'enviado' && estado_ctl !== 'enviado' && pago === 'pendiente';
+    return notificacion === 'enviado' && estado_ctl === 'pendiente' && pago === 'pendiente';
   });
   if (q) {
     const qNorm = q.normalize('NFD').replace(/[ - ]/g, '');
@@ -913,10 +992,7 @@ function getFilteredPendientes() {
       return esc === qNorm || nir === qNorm || correo === qNorm;
     });
   }
-  if (fE) rows = rows.filter(r => normalizar(r.estado_ctl) === fE);
   if (fP) rows = rows.filter(r => normalizar(r.pago) === fP);
-  if (fN) rows = rows.filter(r => normalizar(r.notificacion) === fN);
-  if (fG) rows = rows.filter(r => normalizar(r.gobernacion) === fG);
   rows.sort(compareRows);
   return rows;
 }
@@ -924,10 +1000,7 @@ function getFilteredPendientes() {
 function getFilteredProcesados() {
   const qEl = document.getElementById('search-procesados') || { value: '' };
   const q = String(qEl.value || '').trim().toLowerCase();
-  const fE = (document.getElementById('filter-estado') || {value:''}).value;
-  const fP = (document.getElementById('filter-pago') || {value:''}).value;
-  const fN = (document.getElementById('filter-notificacion') || {value:''}).value;
-  const fG = (document.getElementById('filter-gob') || {value:''}).value;
+  const fE = (document.getElementById('filter-estado-procesados') || {value:''}).value;
   let rows = REGISTROS.filter(r => {
     return normalizar(r.pago) === 'ingresado' && normalizar(r.notificacion) === 'enviado' && normalizar(r.estado_ctl) !== 'enviado';
   }); 
@@ -941,9 +1014,6 @@ function getFilteredProcesados() {
     });
   }
   if (fE) rows = rows.filter(r => normalizar(r.estado_ctl) === fE);
-  if (fP) rows = rows.filter(r => normalizar(r.pago) === fP);
-  if (fN) rows = rows.filter(r => normalizar(r.notificacion) === fN);
-  if (fG) rows = rows.filter(r => normalizar(r.gobernacion) === fG);
   rows.sort(compareRows);
   return rows;
 }
@@ -1535,9 +1605,13 @@ function renderTable() {
   tbody.innerHTML = pageRows.map(r => {
     const docs = (DOCUMENTOS[normalizarEscritura(r.escritura)] || []).length;
     const chk = selectedRows.has(r.escritura) ? 'checked' : '';
+    const draft = BORRADORES[normalizarEscritura(r.escritura)];
     return `<tr class="${selectedRows.has(r.escritura) ? 'selected' : ''}">      
       <td><div class="row-actions">
         <button class="btn btn-primary btn-sm" title="Procesar" onclick="procesarUno(${JSON.stringify(r.escritura)})"><i class="fas fa-cogs"></i></button>        
+        <button class="btn btn-ghost btn-sm" title="Vista previa Certificado" onclick="previsualizarBorrador(${JSON.stringify(r.escritura)},'certificado')"><i class="fas fa-file-lines"></i></button>
+        <button class="btn btn-ghost btn-sm" title="Vista previa Recibo" onclick="previsualizarBorrador(${JSON.stringify(r.escritura)},'recibo')"><i class="fas fa-receipt"></i></button>
+        ${draft?`<button class="btn btn-secondary btn-sm" title="Ver último borrador generado" onclick="verCorreo(${JSON.stringify(r.escritura)})"><i class="fas fa-envelope"></i></button>`:''}
       </div></td>          
       <td class="td-escritura">
         <div class="row-actions"> ${r.escritura}
@@ -1551,7 +1625,7 @@ function renderTable() {
       <td>${gobBadge(r.gobernacion)}</td>
       <td style="text-align:center">${docs ? `<span class="badge badge-ingresado">${docs} doc${docs!==1?'s':''}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
       <td style="font-size:10px;color:var(--muted)">${r.fecha_proceso||'—'}</td>
-      <td class="cb-wrap"><input type="checkbox" ${chk} onchange="toggleRow('${r.escritura}',this)"></td>       
+      <td class="cb-wrap"><input type="checkbox" ${chk} onchange="toggleRow(${JSON.stringify(r.escritura)},this)"></td>       
     </tr>`;
   }).join('');
   renderPagination('registros', rows.length);
@@ -1901,17 +1975,17 @@ function limpiarFiltros() {
 }
 function limpiarFiltrosPendientes() {
   const input = document.getElementById('search-pendientes');
-  const gob = document.getElementById('filter-pend-gob');
+  const pago = document.getElementById('filter-pago-pendientes');
   if (input) input.value = '';
-  if (gob) gob.value = '';
+  if (pago) pago.value = '';
   resetPagination('pendientes');
   renderPendientes();
 }
 function limpiarFiltrosProcesados() {
   const input = document.getElementById('search-procesados');
-  const gob = document.getElementById('filter-proc-gob');
+  const estado = document.getElementById('filter-estado-procesados');
   if (input) input.value = '';
-  if (gob) gob.value = '';
+  if (estado) estado.value = '';
   resetPagination('procesados');
   renderProcesados();
 }
@@ -2644,6 +2718,223 @@ function exportarCSV() {
 }
 
 // ================================================================
+// PAGOS 2026 (match actas vs. valores a cobrar)
+// ================================================================
+let PAGOS2026 = [];
+
+function formatCOP(v) {
+  const n = Number(v) || 0;
+  return '$' + n.toLocaleString('es-CO', { maximumFractionDigits: 0 });
+}
+
+async function fetchPagos2026() {
+  try {
+    const response = await fetch('/api/pagos2026');
+    if (!response.ok) throw new Error(`Error ${response.status}`);
+    PAGOS2026 = await response.json();
+  } catch (e) {
+    console.error('Error cargando pagos2026:', e);
+    PAGOS2026 = [];
+  }
+  const sb = document.getElementById('sb-pagos2026');
+  if (sb) sb.textContent = PAGOS2026.length;
+}
+
+function renderPagos2026() {
+  const tbody = document.getElementById('pagos2026-table-body');
+  if (!tbody) return;
+  const q = (document.getElementById('search-pagos2026')?.value || '').trim().toLowerCase();
+  const filas = q ? PAGOS2026.filter(r => String(r.escritura).toLowerCase().includes(q)) : PAGOS2026;
+
+  let totalFaltante = 0, totalSobrante = 0;
+  PAGOS2026.forEach(r => { totalFaltante += Number(r.faltante) || 0; totalSobrante += Number(r.sobrante) || 0; });
+  const elF = document.getElementById('stat-pagos2026-faltante');
+  const elS = document.getElementById('stat-pagos2026-sobrante');
+  if (elF) elF.textContent = formatCOP(totalFaltante);
+  if (elS) elS.textContent = formatCOP(totalSobrante);
+
+  if (!filas.length) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:16px;color:var(--muted)">
+      ${PAGOS2026.length===0 ? 'No hay escrituras con actas registradas todavía.' : 'Sin resultados para ese filtro.'}</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filas.map(r => `
+    <tr>
+      <td class="td-escritura">${r.escritura}</td>
+      <td>${formatCOP(r.vr_ben)}</td>
+      <td>${formatCOP(r.vr_reg)}</td>
+      <td>${formatCOP(r.total)}</td>
+      <td>${formatCOP(r.pago_cli)}</td>
+      <td style="color:${r.faltante>0?'var(--danger,#dc2626)':'inherit'}">${r.faltante>0?formatCOP(r.faltante):'-'}</td>
+      <td style="color:${r.sobrante>0?'var(--success,#16a34a)':'inherit'}">${r.sobrante>0?formatCOP(r.sobrante):'-'}</td>
+      <td>${r.fecha_pago || '-'}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="abrirDetallePago2026(${r.escritura})">Ver detalle</button></td>
+    </tr>`).join('');
+}
+
+async function importarActasFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  showNotif('Importando actas...', 'info');
+  try {
+    const response = await fetch('/api/actas/import', { method: 'POST', body: formData });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || `Error ${response.status}`);
+
+    const r = data.import_result;
+    showNotif(
+      `Importadas ${r.nuevos} actas nuevas. Omitidas: ${r.omitidos_duplicados} duplicadas, ` +
+      `${r.omitidas_derechos_notariales} por Derechos Notariales, ${r.omitidas_sin_escritura} sin escritura asignada.`,
+      'success'
+    );
+    await fetchPagos2026();
+    renderPagos2026();
+  } catch (e) {
+    showNotif('Error al importar: ' + e.message, 'error');
+  } finally {
+    input.value = '';
+  }
+}
+
+function abrirModalActa() {
+  ['acta-escritura','acta-numero','acta-valor','acta-fecha','acta-radicado','acta-cliente'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  document.getElementById('acta-tipo').value = 'Beneficencia';
+  openModal('modal-acta');
+}
+
+async function guardarActa() {
+  const escritura = document.getElementById('acta-escritura').value.trim();
+  const valor = document.getElementById('acta-valor').value;
+  const tipo = document.getElementById('acta-tipo').value;
+
+  if (!escritura || !valor) {
+    showNotif('Escritura y Valor Acta son obligatorios', 'error');
+    return;
+  }
+
+  const payload = {
+    escritura: Number(escritura),
+    acta: document.getElementById('acta-numero').value.trim(),
+    tipo_deposito: tipo,
+    valor_acta: Number(valor),
+    fecha_acta: document.getElementById('acta-fecha').value || null,
+    radicado: document.getElementById('acta-radicado').value.trim(),
+    cliente: document.getElementById('acta-cliente').value.trim(),
+    anio: 2026,
+  };
+
+  try {
+    const response = await fetch('/api/actas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Error al guardar acta: ${response.status} ${errorText}`);
+    }
+    closeModal('modal-acta');
+    showNotif(`Acta registrada para escritura ${escritura}`, 'success');
+    await fetchPagos2026();
+    renderPagos2026();
+  } catch (e) {
+    showNotif(e.message, 'error');
+  }
+}
+
+async function abrirDetallePago2026(escritura) {
+  const fila = PAGOS2026.find(r => r.escritura === escritura);
+  if (!fila) return;
+
+  document.getElementById('pago2026-title').textContent = `Escritura ${escritura}`;
+  document.getElementById('pago2026-vrben').value = fila.vr_ben || 0;
+  document.getElementById('pago2026-vrreg').value = fila.vr_reg || 0;
+  document.getElementById('pago2026-fecha').value = fila.fecha_pago || '';
+  document.getElementById('pago2026-obs').value = fila.observaciones || '';
+  document.getElementById('pago2026-resumen').dataset.escritura = escritura;
+
+  const resumenEl = document.getElementById('pago2026-resumen');
+  const estado = fila.faltante > 0
+    ? `<b style="color:var(--danger,#dc2626)">Falta cobrar ${formatCOP(fila.faltante)}</b>`
+    : (fila.sobrante > 0 ? `<b style="color:var(--success,#16a34a)">Hay un sobrante de ${formatCOP(fila.sobrante)}</b>` : `<b>Pago completo, sin diferencias</b>`);
+  resumenEl.innerHTML = `
+    Total a cobrar: <b>${formatCOP(fila.total)}</b> &nbsp;|&nbsp; Pagado en actas: <b>${formatCOP(fila.pago_cli)}</b><br>
+    ${estado}<br>
+    Diferencia Beneficencia: <b>${formatCOP(fila.dif_ben)}</b> &nbsp;|&nbsp; Diferencia Registro: <b>${formatCOP(fila.dif_reg)}</b>`;
+
+  const tbody = document.getElementById('pago2026-actas-body');
+  tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted)">Cargando...</td></tr>`;
+  openModal('modal-pago2026');
+
+  try {
+    const response = await fetch(`/api/pagos2026/${escritura}/actas`);
+    const actas = response.ok ? await response.json() : [];
+    tbody.innerHTML = actas.length ? actas.map(a => `
+      <tr><td>${a.acta||'-'}</td><td>${a.fecha_acta||'-'}</td><td>${a.tipo_deposito}</td><td>${formatCOP(a.valor_acta)}</td></tr>
+    `).join('') : `<tr><td colspan="4" style="text-align:center;color:var(--muted)">Sin actas individuales</td></tr>`;
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted)">Error al cargar actas</td></tr>`;
+  }
+}
+
+async function guardarPago2026() {
+  const escritura = Number(document.getElementById('pago2026-resumen').dataset.escritura);
+  const payload = {
+    vr_ben: Number(document.getElementById('pago2026-vrben').value) || 0,
+    vr_reg: Number(document.getElementById('pago2026-vrreg').value) || 0,
+    fecha_pago: document.getElementById('pago2026-fecha').value || null,
+    observaciones: document.getElementById('pago2026-obs').value.trim(),
+  };
+
+  try {
+    const response = await fetch(`/api/pagos2026/${escritura}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Error al guardar: ${response.status} ${errorText}`);
+    }
+    closeModal('modal-pago2026');
+    showNotif(`Valores actualizados para escritura ${escritura}`, 'success');
+    await fetchPagos2026();
+    renderPagos2026();
+  } catch (e) {
+    showNotif(e.message, 'error');
+  }
+}
+
+// ================================================================
+// VISTA PREVIA DE BORRADOR (Certificado / Recibo) sin marcar como procesado
+// ================================================================
+function previsualizarBorrador(esc, tipo) {
+  const reg = REGISTROS.find(r => r.escritura === esc);
+  if (!reg) { showNotif('Registro no encontrado', 'error'); return; }
+
+  const mail = tipo === 'recibo' ? generarCorreoRecibo(reg) : generarCorreoCertificado(reg);
+  const escNorm = normalizarEscritura(esc);
+  const docs = DOCUMENTOS[escNorm] || [];
+
+  // Guardamos como "vista previa": no toca estado_ctl ni fecha_proceso, solo se usa para mostrar el correo.
+  BORRADORES[escNorm] = {
+    ...mail,
+    para: reg.correo,
+    adjuntos: docs.map(d => d.name),
+    solo_vista_previa: true,
+  };
+
+  verCorreo(esc);
+}
+
+// ================================================================
 // NAVIGATION
 // ================================================================
 function setView(name, el) {
@@ -3089,6 +3380,7 @@ async function fetchServerData() {
     REGISTROS = collected;
     console.log(REGISTROS);
     await cargarDashboardStatus();
+    await fetchPagos2026();
     actualizarUI();
     renderCurrentView();
   } catch (e) {

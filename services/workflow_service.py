@@ -87,6 +87,7 @@ class WorkflowService:
                         
                     if archivos:
                         self.certificados.marcar_procesando(escritura)
+                        self.certificados.registrar_descarga(row, len(archivos))
 
                         self.logs.registrar(
                             escritura=escritura,

@@ -1,15 +1,10 @@
-from concurrent.futures import wait
-import hashlib
-from logging import log
 import time
 import os
-from typing import List, Optional
+from typing import Optional
 from repositories.descargas_repository import DescargasRepository
 from repositories.liq_repository import LiqRepository
 from templates.estados import EstadoCTL
-from pathlib import Path
-from playwright.sync_api import sync_playwright
-import re
+from services.downloads_service import DownloadsService
 
 class CertificadosService:
 
@@ -68,7 +63,7 @@ class CertificadosService:
             correo = row["correo"]
         )
               
-    def esperar_descarga_pdf(carpeta: str, started_at: float, timeout: int = 120) -> Optional[str]:
+    def esperar_descarga_pdf(self, carpeta: str, started_at: float, timeout: int = 120) -> Optional[str]:
         """Espera un PDF nuevo/actualizado después de started_at."""
         fin = time.time() + timeout
         while time.time() < fin:
@@ -88,26 +83,7 @@ class CertificadosService:
         return None
         
     def buscar_archivos_certificado(self, escritura):
-        carpeta = Path("C:\\descargas\\certificados")
-        escritura_str = str(escritura)
-        # Busca el número exacto no pegado a otros dígitos
-        patron = re.compile(rf'(?<!\d){re.escape(escritura_str)}(?!\d)')
-        
-        archivos = []
-        # Buscar en la raíz
-        for p in carpeta.iterdir():
-            if p.is_file() and patron.search(p.name):
-                archivos.append(p)
-        
-        # Si no encuentra en la raíz, buscar en subcarpetas
-        if not archivos:
-            for sub in carpeta.iterdir():
-                if sub.is_dir():
-                    for p in sub.iterdir():
-                        if p.is_file() and patron.search(p.name):
-                            archivos.append(p)
-        
-        # Log opcional
+        archivos = DownloadsService.buscar_archivos(escritura, tipo="certificado")
         print(f"Archivos encontrados para {escritura}: {[p.name for p in archivos]}")
         return archivos
         

@@ -1,5 +1,7 @@
 import os
 import sys
+import re
+from datetime import datetime
 import uuid
 import threading
 import subprocess
@@ -9,15 +11,16 @@ import base64
 import smtplib
 from email.message import EmailMessage
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Response, UploadFile, File
+from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 import logging
 
+from services.workflow_service import WorkflowService
+
 # Silenciar las peticiones HTTP del logger de acceso de uvicorn
 logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
-from services.workflow_service import WorkflowService
 
 load_dotenv()
 try:
@@ -26,6 +29,10 @@ try:
         insert_log,
         get_supabase,
         check_table_exists,
+        insert_certificado,
+        update_certificado_estado,
+        get_certificados_por_usuario,
+        insert_recibo,
         guardar_descarga,
         obtener_descargas_por_escritura,
         obtener_descargas_pendientes_de_envio,
@@ -39,12 +46,19 @@ try:
     from database.supabase_client import get_all_liq, get_processed_liq
     from database.supabase_client import move_liq_to_table, export_liq_to_excel
     from database.supabase_client import get_table_rows
+    from database.supabase_client import insert_acta, get_actas_by_escritura, get_pagos_2026_resumen, upsert_pago_2026
+    from database.supabase_client import import_actas_from_rows
 except ImportError:
     # Fallback a importación absoluta (cuando se ejecuta directamente con uvicorn)
     from database.supabase_client import (
         insert_log,
         get_supabase,
         check_table_exists,
+        insert_certificado,
+        update_certificado_estado,
+        get_certificados_por_usuario,
+        insert_recibo,
+        guardar_descarga,
         obtener_descargas_por_escritura,
         obtener_descargas_pendientes_de_envio,
         marcar_descarga_como_enviada,
@@ -52,6 +66,13 @@ except ImportError:
         import_pagos_from_rows,
         import_pagos_consolidado_from_rows,
     )
+    from database.supabase_client import insert_liq_row, update_liq_row, get_pending_liq, update_liq_estado_by_escritura
+    from database.supabase_client import get_liq_stats
+    from database.supabase_client import get_all_liq, get_processed_liq
+    from database.supabase_client import move_liq_to_table, export_liq_to_excel
+    from database.supabase_client import get_table_rows
+    from database.supabase_client import insert_acta, get_actas_by_escritura, get_pagos_2026_resumen, upsert_pago_2026
+    from database.supabase_client import import_actas_from_rows
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(APP_DIR, "static")
@@ -89,6 +110,7 @@ def _apply_schema_sql(db_url: str, sql: str) -> None:
             cur.execute(sql)
         conn.commit()
 
+
 def _get_schema_validation() -> dict:
     """Valida que existan las tablas requeridas en Supabase."""
     required_tables = ["liq", "pagos_2026", "pagos_consolidado"]
@@ -108,6 +130,7 @@ def _get_schema_validation() -> dict:
         "errors": errors,
         "ok": len(missing) == 0 and len(errors) == 0,
     }
+
 
 def normalize_import_columns(df: pd.DataFrame) -> pd.DataFrame:
     """Normaliza encabezados de Excel/CSV para importación."""
@@ -138,6 +161,7 @@ def _run_certificados_job(job_id: str):
     except Exception as e:
         JOBS[job_id]["status"] = "error"
         _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
+
 
 def _run_script_job(job_id: str, script_name: str, args: list = None):
     """Helper genérico para ejecutar scripts Python en background y capturar logs."""
@@ -200,6 +224,7 @@ def get_job(job_id: str):
         raise HTTPException(status_code=404, detail="job_id no existe")
     return job
 
+
 @app.get("/api/supabase/schema/validate")
 def validate_supabase_schema():
     """Valida que existan las tablas requeridas en Supabase."""
@@ -212,6 +237,7 @@ def validate_supabase_schema():
     except Exception as e:
         insert_log("validate_schema_error", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.post("/api/supabase/schema/apply")
 def apply_supabase_schema():
@@ -263,27 +289,266 @@ def liq_stats():
             pass
         raise HTTPException(status_code=500, detail=str(e))
 
+
 @app.get("/api/dashboard/status")
 def dashboard_status():
-    """Retorna un resumen del estado del sistema y tareas para el Dashboard."""
-    try:
-        # Reutilizamos las estadísticas de liquidaciones que ya tienes programadas
-        stats = get_liq_stats()
-    except Exception:
-        stats = {"total": 0, "liq": 0, "liq_2025": 0, "liq_2026": 0}
-        
-    # Contamos de forma rápida cuántas tareas en background están activas
-    active_jobs = sum(1 for j in JOBS.values() if j.get("status") in ["running", "queued"])
+    """Devuelve estadísticas resumidas para el sidebar y la tarjeta de estado del dashboard.
 
-    return {
-        "status": "online",
-        "database_connected": get_supabase() is not None,
-        "active_background_jobs": active_jobs,
-        "stats": stats
-    }
+    NOTA: los criterios abajo son una interpretación razonable de las columnas de `liq`
+    (notificacion, pago, estado_ctl). Si tu regla de negocio es distinta, avísame y ajusto
+    los filtros exactos.
+    """
+    try:
+        db = get_supabase()
+        if not db:
+            raise HTTPException(status_code=503, detail="Supabase no configurado. Verifique SUPABASE_URL y SUPABASE_KEY en .env")
+
+        def contar(**filtros):
+            q = db.table('liq').select('*', count='exact', head=True)
+            for col, val in filtros.items():
+                if val[0] == 'neq':
+                    q = q.neq(col, val[1])
+                else:
+                    q = q.eq(col, val[1])
+            return q.execute().count or 0
+
+        total_registros = db.table('liq').select('*', count='exact', head=True).execute().count or 0
+        procesando = contar(estado_ctl=('eq', 'procesando'))
+        certificados_enviados = contar(estado_ctl=('eq', 'enviado'))
+        recibos_enviados = contar(notificacion=('eq', 'enviado'))
+        recibos_pendientes = max(total_registros - recibos_enviados, 0)
+        pendientes_certificados = max(total_registros - certificados_enviados - procesando, 0)
+
+        return {
+            "total_registros": total_registros,
+            "pendientes_certificados": pendientes_certificados,
+            "procesando": procesando,
+            "recibos_pendientes": recibos_pendientes,
+            "recibos_enviados": recibos_enviados,
+            "certificados_enviados": certificados_enviados,
+            "certificados_pendientes": pendientes_certificados,
+            "errores": 0,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        try:
+            insert_log("dashboard_status", str(e), "sistema", "error")
+        except Exception:
+            pass
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/actas/import")
+async def import_actas_file(file: UploadFile = File(...), anio: int = 2026):
+    """
+    Importa actas de depósito desde el CSV/Excel crudo que exporta el sistema
+    (ej. 'ConsultaRegistrosActasDeposito'). Reproduce en Python lo que hacía la macro
+    'Depurar' de Excel:
+      - Descarta filas con Tipo Deposito = 'Derechos Notariales' (no aplica a Vr_Ben/Vr_Reg)
+      - Descarta filas sin escritura asignada todavía (Escritura = '---')
+      - Extrae el número de escritura de formatos como '1244 de 2026'
+      - Convierte 'Fecha Acta' (ej. '24/Jul/2026 11:16 am') a fecha ISO
+    No hace falta correr la macro antes de subir el archivo.
+    """
+    try:
+        if not get_supabase():
+            raise HTTPException(status_code=503, detail="Supabase no configurado. Verifique SUPABASE_URL y SUPABASE_KEY en .env")
+
+        contents = await file.read()
+        nombre = (file.filename or "").lower()
+        if nombre.endswith(('.xlsx', '.xls', '.xlsm')):
+            df = pd.read_excel(io.BytesIO(contents), dtype=str)
+        else:
+            text = contents.decode('utf-8-sig', errors='replace')
+            sep = ';' if text.split('\n', 1)[0].count(';') > text.split('\n', 1)[0].count(',') else ','
+            df = pd.read_csv(io.StringIO(text), dtype=str, sep=sep)
+
+        df.columns = [str(c).strip() for c in df.columns]
+        df = df.where(pd.notna(df), None)
+
+        rename_map = {
+            'Acta': 'acta', 'Fecha Acta': 'fecha_acta', 'Tipo Deposito': 'tipo_deposito',
+            'Depositante': 'cliente', 'Documento': 'documento', 'Radicado': 'radicado',
+            'Escritura': 'escritura', 'Valor Acta': 'valor_acta', 'Estado': 'estado',
+            'Constructora': 'constructora',
+        }
+        df = df.rename(columns=rename_map)
+
+        def limpiar(v):
+            """Convierte NaN/None a None de forma segura; strip() a lo demás.
+            Necesario porque df.where(pd.notna(df), None) no siempre reemplaza los NaN
+            cuando la columna quedó con dtype 'str' de pandas, dejando floats NaN sueltos."""
+            if v is None:
+                return None
+            if isinstance(v, float) and pd.isna(v):
+                return None
+            s = str(v).strip()
+            return s or None
+
+        MESES = {
+            'ene': 1, 'jan': 1, 'feb': 2, 'mar': 3, 'abr': 4, 'apr': 4, 'may': 5, 'jun': 6,
+            'jul': 7, 'ago': 8, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dic': 12, 'dec': 12,
+        }
+
+        def parsear_fecha(raw):
+            raw = limpiar(raw)
+            if not raw:
+                return None
+            m = re.match(r'(\d{1,2})/([A-Za-z]{3})/(\d{4})', raw)
+            if not m:
+                return None
+            dia, mes_txt, anio_txt = m.groups()
+            mes = MESES.get(mes_txt.lower())
+            if not mes:
+                return None
+            try:
+                return datetime(int(anio_txt), mes, int(dia)).date().isoformat()
+            except ValueError:
+                return None
+
+        def parsear_valor(raw):
+            raw = limpiar(raw)
+            if raw is None:
+                return 0
+            limpio = re.sub(r'[^\d]', '', raw)
+            return int(limpio) if limpio else 0
+
+        tipos_validos = {'Beneficencia', 'Registro Instrumentos Publicos'}
+        omitidas_tipo = 0
+        omitidas_sin_escritura = 0
+        filas = []
+
+        for row in df.to_dict(orient='records'):
+            tipo = limpiar(row.get('tipo_deposito')) or ''
+            if tipo not in tipos_validos:
+                omitidas_tipo += 1
+                continue
+
+            esc_match = re.search(r'\d+', limpiar(row.get('escritura')) or '')
+            if not esc_match:
+                omitidas_sin_escritura += 1
+                continue
+
+            filas.append({
+                'escritura': int(esc_match.group()),
+                'acta': limpiar(row.get('acta')) or '',
+                'fecha_acta': parsear_fecha(row.get('fecha_acta')),
+                'tipo_deposito': tipo,
+                'cliente': limpiar(row.get('cliente')),
+                'documento': limpiar(row.get('documento')),
+                'radicado': limpiar(row.get('radicado')),
+                'anio': anio,
+                'valor_acta': parsear_valor(row.get('valor_acta')),
+                'constructora': limpiar(row.get('constructora')),
+                'estado': limpiar(row.get('estado')),
+            })
+
+        if not filas:
+            raise HTTPException(
+                status_code=400,
+                detail="No se encontraron filas válidas para importar. Revisa que el archivo tenga columnas "
+                       "'Tipo Deposito' (Beneficencia / Registro Instrumentos Publicos) y 'Escritura' asignada."
+            )
+
+        result = import_actas_from_rows(filas, batch_size=200)
+        result['omitidas_derechos_notariales'] = omitidas_tipo
+        result['omitidas_sin_escritura'] = omitidas_sin_escritura
+
+        try:
+            insert_log("import_actas", f"Archivo {file.filename}: {result['nuevos']} nuevos, "
+                                        f"{omitidas_tipo} omitidas por tipo, {omitidas_sin_escritura} sin escritura", "sistema")
+        except Exception:
+            pass
+
+        return {"status": "ok", "import_result": result}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/pagos2026")
+def pagos2026_resumen():
+    """Lista las escrituras que tienen actas registradas, con el match Vr_Ben+Vr_Reg vs. lo pagado."""
+    try:
+        if not get_supabase():
+            raise HTTPException(status_code=503, detail="Supabase no configurado. Verifique SUPABASE_URL y SUPABASE_KEY en .env")
+        return get_pagos_2026_resumen()
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/pagos2026/{escritura}/actas")
+def pagos2026_actas_detalle(escritura: int):
+    """Devuelve las actas individuales de una escritura (para la vista de detalle)."""
+    try:
+        if not get_supabase():
+            raise HTTPException(status_code=503, detail="Supabase no configurado. Verifique SUPABASE_URL y SUPABASE_KEY en .env")
+        return get_actas_by_escritura(escritura)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/actas")
+def crear_acta(body: dict):
+    """Registra una nueva acta. La escritura queda automáticamente asignada al módulo Pagos 2026."""
+    try:
+        if not get_supabase():
+            raise HTTPException(status_code=503, detail="Supabase no configurado. Verifique SUPABASE_URL y SUPABASE_KEY en .env")
+        if not body.get('escritura'):
+            raise HTTPException(status_code=400, detail="Falta el campo 'escritura'")
+        if body.get('tipo_deposito') not in ('Beneficencia', 'Registro Instrumentos Publicos'):
+            raise HTTPException(status_code=400, detail="tipo_deposito debe ser 'Beneficencia' o 'Registro Instrumentos Publicos'")
+        body.setdefault('anio', 2026)
+
+        result = insert_acta(body)
+        data = result.data if hasattr(result, "data") else result
+        return {"status": "ok", "inserted": data}
+    except HTTPException:
+        raise
+    except Exception as e:
+        try:
+            insert_log("crear_acta", str(e), "sistema", "error")
+        except Exception:
+            pass
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.patch("/api/pagos2026/{escritura}")
+def actualizar_pago2026(escritura: int, body: dict):
+    """Actualiza los valores manuales de una escritura: Vr_Ben, Vr_Reg y fecha proyectada de pago."""
+    try:
+        if not get_supabase():
+            raise HTTPException(status_code=503, detail="Supabase no configurado. Verifique SUPABASE_URL y SUPABASE_KEY en .env")
+
+        result = upsert_pago_2026(
+            escritura,
+            vr_ben=body.get('vr_ben'),
+            vr_reg=body.get('vr_reg'),
+            fecha_pago=body.get('fecha_pago'),
+            observaciones=body.get('observaciones'),
+            nir=body.get('nir'),
+            responsable=body.get('responsable'),
+        )
+        data = result.data if hasattr(result, "data") else result
+        return {"status": "ok", "updated": data}
+    except HTTPException:
+        raise
+    except Exception as e:
+        try:
+            insert_log("actualizar_pago2026", str(e), "sistema", "error")
+        except Exception:
+            pass
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.get("/api/liq/all")
-def liq_all(limit: int = 1000, page: int = 1, sort_by: str = 'updated_at', desc: bool = True):
+def liq_all(limit: int = 10000, page: int = 1, sort_by: str = 'updated_at', desc: bool = True):
     try:
         if not get_supabase():
             raise HTTPException(status_code=503, detail="Supabase no configurado. Verifique SUPABASE_URL y SUPABASE_KEY en .env")
@@ -295,12 +560,6 @@ def liq_all(limit: int = 1000, page: int = 1, sort_by: str = 'updated_at', desc:
         insert_log("consulta_liq_all", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/favicon.ico", include_in_schema=False)
-def favicon():
-    favicon_path = os.path.join(STATIC_DIR, "favicon.ico")
-    if os.path.exists(favicon_path):
-        return FileResponse(favicon_path)
-    return Response(status_code=204)
 
 @app.post("/api/liq")
 def create_liq_row(body: dict):
@@ -314,6 +573,7 @@ def create_liq_row(body: dict):
         insert_log("insert_liq", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
 
+
 @app.patch("/api/liq/{escritura}")
 def patch_liq_row(escritura: str, body: dict):
     try:
@@ -326,6 +586,7 @@ def patch_liq_row(escritura: str, body: dict):
         insert_log("update_liq", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
 
+
 @app.get("/api/liq/processed")
 def liq_processed(limit: int = 10000, page: int = 1, sort_by: str = 'fecha_proceso', desc: bool = True):
     try:
@@ -336,6 +597,7 @@ def liq_processed(limit: int = 10000, page: int = 1, sort_by: str = 'fecha_proce
     except Exception as e:
         insert_log("consulta_liq_processed", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.get('/api/liq/table/{table_name}')
 def liq_table(table_name: str, limit: int = 1000, page: int = 1, sort_by: str = None, desc: bool = True):
@@ -353,6 +615,7 @@ def liq_table(table_name: str, limit: int = 1000, page: int = 1, sort_by: str = 
     except Exception as e:
         insert_log('consulta_tabla_liq', str(e), 'sistema', 'error')
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.post("/api/liq/{escritura}/mark")
 def mark_escritura(escritura: str, estado: str, activity_type: str = None):
@@ -393,6 +656,7 @@ def listar_certificados(usuario: str = None):
         insert_log("consulta_certificados", str(e), usuario or "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
 
+
 @app.get("/api/certificados/{cert_id}")
 def obtener_certificado(cert_id: str):
     try:
@@ -408,11 +672,78 @@ def obtener_certificado(cert_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 # --- agrega estas funciones/endpoint a tu app.py ---
+
+def _run_envio_recibos_job(job_id: str):
+    """
+    Ejecuta envio_recibos.py como subproceso (sin BAT),
+    captura stdout/stderr y lo deja en JOBS[job_id]["logs"].
+    """
+    try:
+        JOBS[job_id]["status"] = "running"
+        script_path = os.path.join(APP_DIR, "envio_recibos.py")
+
+        proc = subprocess.Popen(
+            [sys.executable, script_path],
+            cwd=APP_DIR,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+        )
+
+        for line in proc.stdout:
+            _append(job_id, line)
+
+        proc.wait()
+        JOBS[job_id]["returncode"] = proc.returncode
+        if proc.returncode == 0:
+            JOBS[job_id]["status"] = "done"
+        else:
+            JOBS[job_id]["status"] = "error"
+            _append(job_id, f"[ERROR] envio_recibos.py terminó con código {proc.returncode}")
+
+    except Exception as e:
+        JOBS[job_id]["status"] = "error"
+        _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
+
 @app.post("/api/envios/recibos/start")
 def start_envio_recibos():
     job_id = str(uuid.uuid4())
     JOBS[job_id] = {"status": "queued", "logs": [], "returncode": None}
-    t = threading.Thread(target=_run_script_job, args=(job_id, 'envio_recibos.py'), daemon=True)
+
+    def _run_workflow(job_id: str):
+        try:
+            JOBS[job_id]["status"] = "running"
+            workflow = WorkflowService()
+            workflow.ejecutar_recibos()
+            JOBS[job_id]["returncode"] = 0
+            JOBS[job_id]["status"] = "done"
+        except Exception as e:
+            JOBS[job_id]["status"] = "error"
+            _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
+
+    t = threading.Thread(target=_run_workflow, args=(job_id,), daemon=True)
+    t.start()
+    return {"job_id": job_id}
+
+
+@app.post("/api/envios/recibos/start-workflow")
+def start_recibos_workflow():
+    job_id = str(uuid.uuid4())
+    JOBS[job_id] = {"status": "queued", "logs": [], "returncode": None}
+
+    def _run_workflow(job_id: str):
+        try:
+            JOBS[job_id]["status"] = "running"
+            workflow = WorkflowService()
+            workflow.ejecutar_recibos()
+            JOBS[job_id]["returncode"] = 0
+            JOBS[job_id]["status"] = "done"
+        except Exception as e:
+            JOBS[job_id]["status"] = "error"
+            _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
+
+    t = threading.Thread(target=_run_workflow, args=(job_id,), daemon=True)
     t.start()
     return {"job_id": job_id}
 
@@ -456,6 +787,119 @@ def start_envio_recibo_unico(body: dict):
     t = threading.Thread(target=_run_unico, args=(job_id, body), daemon=True)
     t.start()
     return {"job_id": job_id}
+
+
+def _run_envio_certificados_job(job_id: str):
+    try:
+        JOBS[job_id]["status"] = "running"
+        script_path = os.path.join(APP_DIR, "envio_certificados.py")
+
+        proc = subprocess.Popen(
+            [sys.executable, script_path],
+            cwd=APP_DIR,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+        )
+
+        for line in proc.stdout:
+            _append(job_id, line)
+
+        proc.wait()
+        JOBS[job_id]["returncode"] = proc.returncode
+        if proc.returncode == 0:
+            JOBS[job_id]["status"] = "done"
+        else:
+            JOBS[job_id]["status"] = "error"
+            _append(job_id, f"[ERROR] envio_certificados.py terminó con código {proc.returncode}")
+
+    except Exception as e:
+        JOBS[job_id]["status"] = "error"
+        _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
+
+
+@app.post("/api/envios/certificados/start")
+def start_envio_certificados():
+    job_id = str(uuid.uuid4())
+    JOBS[job_id] = {"status": "queued", "logs": [], "returncode": None}
+
+    def _run_workflow(job_id: str):
+        try:
+            JOBS[job_id]["status"] = "running"
+            workflow = WorkflowService()
+            workflow.ejecutar_envio_certificados()
+            JOBS[job_id]["returncode"] = 0
+            JOBS[job_id]["status"] = "done"
+        except Exception as e:
+            JOBS[job_id]["status"] = "error"
+            _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
+
+    t = threading.Thread(target=_run_workflow, args=(job_id,), daemon=True)
+    t.start()
+    return {"job_id": job_id}
+
+
+@app.post("/api/envios/certificados/start-workflow")
+def start_certificados_workflow():
+    job_id = str(uuid.uuid4())
+    JOBS[job_id] = {"status": "queued", "logs": [], "returncode": None}
+
+    def _run_workflow(job_id: str):
+        try:
+            JOBS[job_id]["status"] = "running"
+            workflow = WorkflowService()
+            workflow.ejecutar_envio_certificados()
+            JOBS[job_id]["returncode"] = 0
+            JOBS[job_id]["status"] = "done"
+        except Exception as e:
+            JOBS[job_id]["status"] = "error"
+            _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
+
+    t = threading.Thread(target=_run_workflow, args=(job_id,), daemon=True)
+    t.start()
+    return {"job_id": job_id}
+
+
+@app.post("/api/envios/certificados/unico/start")
+def start_envio_certificado_unico(body: dict):
+    if not isinstance(body, dict) or not body.get("escritura"):
+        raise HTTPException(status_code=400, detail="Escritura es obligatoria")
+
+    job_id = str(uuid.uuid4())
+    JOBS[job_id] = {"status": "queued", "logs": [], "returncode": None}
+
+    def _run_unico(job_id, payload):
+        try:
+            JOBS[job_id]["status"] = "running"
+            import json, tempfile
+            tf = tempfile.NamedTemporaryFile(delete=False, suffix=".json", dir=APP_DIR, mode='w', encoding='utf-8')
+            json.dump(payload, tf, ensure_ascii=False)
+            tf.close()
+
+            script_path = os.path.join(APP_DIR, "envio_certificados.py")
+            proc = subprocess.Popen(
+                [sys.executable, script_path, "--single", tf.name],
+                cwd=APP_DIR,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                bufsize=1,
+            )
+            for line in proc.stdout:
+                _append(job_id, line)
+
+            proc.wait()
+            JOBS[job_id]["returncode"] = proc.returncode
+            JOBS[job_id]["status"] = "done" if proc.returncode == 0 else "error"
+        except Exception as e:
+            JOBS[job_id]["status"] = "error"
+            _append(job_id, f"[EXCEPTION] {type(e).__name__}: {e}")
+
+    t = threading.Thread(target=_run_unico, args=(job_id, body), daemon=True)
+    t.start()
+    return {"job_id": job_id}
+
 
 @app.post("/api/import/excel")
 async def import_excel_file(file: UploadFile = File(...), table: str = "liq"):
@@ -543,6 +987,8 @@ async def import_excel_file(file: UploadFile = File(...), table: str = "liq"):
     except Exception as e:
         insert_log("import_excel_error", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=f"Error al procesar archivo: {str(e)}")
+
+
 # ========================
 # NUEVOS ENDPOINTS PARA DESCARGAS Y ENVÍOS
 # ========================
@@ -581,9 +1027,10 @@ async def guardar_descarga_endpoint(
         
         insert_log("guardar_descarga", f"{tipo} {escritura} guardado: {file.filename}", "sistema")
         
+        data = resultado.data if hasattr(resultado, "data") else resultado
         return {
             "status": "ok",
-            "descarga_id": resultado.data[0]['id'] if resultado.data else None,
+            "descarga_id": data[0]['id'] if data else None,
             "mensaje": f"{tipo.capitalize()} guardado exitosamente"
         }
     
@@ -592,6 +1039,7 @@ async def guardar_descarga_endpoint(
     except Exception as e:
         insert_log("guardar_descarga_error", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.get("/api/descargas/{escritura}")
 def obtener_descargas(escritura: str, tipo: str = None):
@@ -620,6 +1068,7 @@ def obtener_descargas(escritura: str, tipo: str = None):
     except Exception as e:
         insert_log("obtener_descargas_error", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.get("/api/descargas/download/{descarga_id}")
 def descargar_archivo(descarga_id: str):
@@ -655,6 +1104,7 @@ def descargar_archivo(descarga_id: str):
     except Exception as e:
         insert_log("descargar_archivo_error", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.post("/api/descargas/{descarga_id}/enviar-correo")
 def enviar_descarga_por_correo(descarga_id: str, body: dict):
@@ -744,6 +1194,7 @@ def enviar_descarga_por_correo(descarga_id: str, body: dict):
         insert_log("envio_descarga_error", str(e), "sistema", "error")
         raise HTTPException(status_code=500, detail=str(e))
 
+
 @app.get("/api/descargas/pendientes")
 def obtener_descargas_pendientes(tipo: str = None, limit: int = 100):
     """
@@ -801,6 +1252,7 @@ def start_devoluciones():
     t.start()
     return {"job_id": job_id}
 
+
 @app.post('/api/export/liq')
 def export_liq_backup():
     """Genera un backup Excel de la tabla `liq` y devuelve el archivo generado."""
@@ -811,6 +1263,7 @@ def export_liq_backup():
     except Exception as e:
         insert_log('export_liq_error', str(e), 'sistema', 'error')
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.get('/api/export/liq/download')
 def download_liq_backup():
